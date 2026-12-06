@@ -13,7 +13,7 @@
 	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>CFBundleLocalizations</key><array><string>uz</string><string>ru</string></array>
 	<key>LSRequiresIPhoneOS</key><true/>
-	<key>BBServerURL</key><string>https://bosimbaraka.uz</string>
+	<key>BBServerURL</key><string>https://conch-baguette-gilled.ngrok-free.dev</string>
 	<key>ITSAppUsesNonExemptEncryption</key><false/>
 	<key>NSCameraUsageDescription</key><string>E'longa hayvon rasmini qo'shish uchun kamera kerak.</string>
 	<key>NSPhotoLibraryUsageDescription</key><string>E'longa galereyadan rasm qo'shish uchun ruxsat kerak.</string>

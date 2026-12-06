@@ -20,14 +20,15 @@
   <div class="ico">📡</div>
   <h1>Server bilan aloqa yo'q</h1>
   <p>Internet yoki Wi-Fi ulanganini tekshiring.</p>
-  <p>Server: <code id="s"></code></p>
+  <p id="srvline">Server: <code id="s"></code></p>
   <p style="font-size:12px;opacity:.7" id="e"></p>
   <button class="y" onclick="BosimNative.retry()">Qayta urinish</button>
-  <button class="w" onclick="BosimNative.openSetup()">Server manzilini o'zgartirish</button>
+  <button class="w" id="setup" onclick="BosimNative.openSetup()">Server manzilini o'zgartirish</button>
 <script>
   var q = new URLSearchParams(location.search);
   document.getElementById('s').textContent = q.get('srv') || '—';
   document.getElementById('e').textContent = q.get('msg') || '';
+  if (q.get('release')) { document.getElementById('setup').remove(); document.getElementById('srvline').remove(); }
 </script>
 </body>
 </html>

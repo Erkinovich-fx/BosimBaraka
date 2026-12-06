@@ -11,7 +11,10 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.MediaStore;
+import android.view.Gravity;
 import android.view.View;
+import android.view.WindowInsets;
+import android.widget.FrameLayout;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -28,7 +31,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Bosim Baraka — test ilova.
+ * Bosim Baraka — Android ilova.
  * Serverdagi mobil interfeysni (/app/) WebView ichida ochadi va unga
  * telefon imkoniyatlarini beradi: rasm tanlash/suratga olish, qo'ng'iroq, ulashish, "orqaga" tugmasi.
  *
@@ -43,7 +46,11 @@ public class MainActivity extends Activity {
     static final String SETUP_URL = "file:///android_asset/setup.html";
     static final String ERROR_URL = "file:///android_asset/error.html";
 
+    /** To'lov sahifalari ilova ichida ochiladi (to'lovdan keyin ilovaga qaytish uchun). */
+    static final String[] PAY_HOSTS = {"checkout.paycom.uz", "test.paycom.uz", "payme.uz", "my.click.uz", "click.uz"};
+
     WebView web;
+    View statusBg;
     ValueCallback<Uri[]> fileCallback;
     Uri cameraUri;
 
@@ -55,8 +62,30 @@ public class MainActivity extends Activity {
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#F4F3EA"));
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
-        setContentView(web);
-        WebView.setWebContentsDebuggingEnabled(true); // test versiya
+
+        // Android 15+ (targetSdk 35/36) ilovani majburan butun ekranga yoyadi —
+        // status bar, navigatsiya paneli va klaviatura uchun joy qoldiramiz.
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.WHITE);
+        statusBg = new View(this);
+        statusBg.setBackgroundColor(Color.parseColor("#15452B"));
+        root.addView(web, new FrameLayout.LayoutParams(-1, -1));
+        root.addView(statusBg, new FrameLayout.LayoutParams(-1, 0, Gravity.TOP));
+        if (Build.VERSION.SDK_INT >= 30) {
+            root.setOnApplyWindowInsetsListener((v, insets) -> {
+                android.graphics.Insets bars = insets.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) web.getLayoutParams();
+                lp.setMargins(bars.left, bars.top, bars.right, Math.max(bars.bottom, ime.bottom));
+                web.setLayoutParams(lp);
+                FrameLayout.LayoutParams sp = (FrameLayout.LayoutParams) statusBg.getLayoutParams();
+                sp.height = bars.top;
+                statusBg.setLayoutParams(sp);
+                return WindowInsets.CONSUMED;
+            });
+        }
+        setContentView(root);
+        WebView.setWebContentsDebuggingEnabled(!Config.RELEASE);
 
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
@@ -91,8 +120,15 @@ public class MainActivity extends Activity {
 
     String savedServer() { return prefs().getString(KEY_SERVER, null); }
 
-    void openStart() {
+    /** Ilova ochiladigan server: release'da — doimiy domen, test'da — saqlangan yoki sozlash sahifasi. */
+    String server() {
         String srv = savedServer();
+        if (srv != null) return srv;
+        return Config.RELEASE ? Config.DEFAULT_SERVER : null;
+    }
+
+    void openStart() {
+        String srv = server();
         if (srv == null) web.loadUrl(SETUP_URL);
         else loadApp(srv);
     }
@@ -115,12 +151,20 @@ public class MainActivity extends Activity {
     }
 
     boolean isOurs(Uri uri) {
-        String srv = savedServer();
+        String srv = server();
         if (srv == null) return false;
         Uri s = Uri.parse(srv);
         String path = uri.getPath() == null ? "" : uri.getPath();
         return eq(s.getHost(), uri.getHost()) && s.getPort() == uri.getPort()
-                && (path.startsWith("/app") || path.startsWith("/api") || path.startsWith("/assets") || path.startsWith("/uploads"));
+                && (path.startsWith("/app") || path.startsWith("/api") || path.startsWith("/assets") || path.startsWith("/uploads")
+                    || path.startsWith("/pay") || path.startsWith("/oferta") || path.startsWith("/privacy")
+                    || path.startsWith("/support") || path.startsWith("/delete-account"));
+    }
+
+    static boolean isPayHost(Uri uri) {
+        String h = uri.getHost() == null ? "" : uri.getHost().toLowerCase();
+        for (String p : PAY_HOSTS) if (h.equals(p) || h.endsWith("." + p)) return true;
+        return false;
     }
 
     static boolean eq(String a, String b) { return a == null ? b == null : a.equalsIgnoreCase(b); }
@@ -140,8 +184,15 @@ public class MainActivity extends Activity {
         Bridge(MainActivity a) { this.a = a; }
 
         @JavascriptInterface public String getServer() {
-            String s = a.savedServer();
+            String s = a.server();
             return s != null ? s : Config.DEFAULT_SERVER;
+        }
+
+        @JavascriptInterface public boolean isRelease() { return Config.RELEASE; }
+
+        /** Havolani tashqi ilovada ochish (masalan Telegram). */
+        @JavascriptInterface public void openExternal(String url) {
+            a.runOnUiThread(() -> a.start(new Intent(Intent.ACTION_VIEW, Uri.parse(url))));
         }
 
         @JavascriptInterface public String getVersion() { return Config.VERSION; }
@@ -215,8 +266,20 @@ public class MainActivity extends Activity {
             if (scheme.equals("mailto") || scheme.equals("sms") || scheme.equals("whatsapp") || scheme.equals("tg")) {
                 a.start(new Intent(Intent.ACTION_VIEW, uri)); return true;
             }
+            if (scheme.equals("intent")) {        // to'lov ilovalari (Payme, Click) havolalari
+                try {
+                    Intent i = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME);
+                    if (i.resolveActivity(a.getPackageManager()) != null) { a.start(i); return true; }
+                    String fb = i.getStringExtra("browser_fallback_url");
+                    if (fb != null) { view.loadUrl(fb); return true; }
+                } catch (Exception ignored) { }
+                return true;
+            }
+            if (!scheme.equals("http") && !scheme.equals("https") && !scheme.equals("file")) {
+                a.start(new Intent(Intent.ACTION_VIEW, uri)); return true;
+            }
             if (scheme.equals("file")) return false;
-            if (a.isOurs(uri)) return false;
+            if (a.isOurs(uri) || isPayHost(uri)) return false;
             // sayt, admin panel va boshqa havolalar — tashqi brauzerda
             a.start(new Intent(Intent.ACTION_VIEW, uri));
             return true;
@@ -226,7 +289,8 @@ public class MainActivity extends Activity {
         public void onReceivedError(WebView view, WebResourceRequest req, WebResourceError err) {
             if (req.isForMainFrame() && !req.getUrl().toString().startsWith("file:")) {
                 String msg = err.getDescription() == null ? "" : err.getDescription().toString();
-                view.loadUrl(ERROR_URL + "?msg=" + Uri.encode(msg) + "&srv=" + Uri.encode(String.valueOf(a.savedServer())));
+                view.loadUrl(ERROR_URL + "?msg=" + Uri.encode(msg) + "&srv=" + Uri.encode(String.valueOf(a.server()))
+                        + (Config.RELEASE ? "&release=1" : ""));
             }
         }
     }

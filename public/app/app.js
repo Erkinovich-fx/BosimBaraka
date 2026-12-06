@@ -440,6 +440,7 @@ function docsMenu() {
 }
 function nativeMenu() {
   if (!native) return "";
+  try { if (native.isRelease && native.isRelease()) return ""; } catch { /* */ }
   let srv = ""; try { srv = native.getServer(); } catch { /* */ }
   return `<button id="srvBtn">${ICO.server} Server manzili <span class="muted small" style="margin-left:auto">${esc(srv.replace(/^https?:\/\//, ""))}</span></button>`;
 }

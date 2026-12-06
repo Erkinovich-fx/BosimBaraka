@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Bosim Baraka</string>
+    <color name="green">#15452B</color>
+    <color name="yellow">#FFC629</color>
+    <color name="cream">#F4F3EA</color>
+
+    <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/green</item>
+        <item name="android:statusBarColor">@color/green</item>
+        <item name="android:navigationBarColor">#FFFFFFFF</item>
+        <item name="android:windowLightNavigationBar">true</item>
+        <item name="android:colorPrimary">@color/green</item>
+        <item name="android:colorAccent">@color/yellow</item>
+    </style>
+</resources>

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bosim Baraka — chorva bozori bir bosishda</title>
+  <meta name="description" content="Qoramol, qo'y, echki, ot, parranda va yem-xashak — butun O'zbekiston bo'yicha e'lonlar. E'lon joylang, sotuvchi bilan bog'laning, bozor narxini biling.">
+  <meta name="theme-color" content="#15452B">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=3">
+  <link rel="stylesheet" href="/css/lamb.css?v=3">
+</head>
+<body>
+
+<!-- ============ HEADER ============ -->
+<header class="header" id="header">
+  <div class="container header__in">
+    <a href="/" class="brand" aria-label="Bosim Baraka">
+      <img src="/assets/logo.svg" alt="" width="36" height="36">
+      <span>Bosim <b>Baraka</b></span>
+    </a>
+    <nav class="nav" id="nav">
+      <a href="#features">Imkoniyatlar</a>
+      <a href="#listings">E'lonlar</a>
+      <a href="#buyers">Xaridorlar</a>
+      <a href="#app">Ilova</a>
+      <a href="#faq">Savollar</a>
+    </nav>
+    <div class="header__actions">
+      <button class="btn btn--ghost-light hide-sm" data-action="new-listing">+ E'lon berish</button>
+      <div id="authSlot">
+        <button class="btn btn--accent" data-action="login">Kirish</button>
+      </div>
+      <button class="burger" id="burger" aria-label="Menyu"><span></span><span></span><span></span></button>
+    </div>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="hero__bg"></div>
+  <div class="container hero__in">
+    <div class="hero__text">
+      <span class="pill pill--accent">Bosim Baraka · Chorva bozori</span>
+      <h1>Chorva savdosi endi <em>bir bosishda</em></h1>
+      <p class="hero__lead">Qoramol, qo'y, echki, ot va yem-xashak — butun O'zbekiston bo'yicha bitta joyda. E'lon bering, sotuvchi bilan to'g'ridan-to'g'ri bog'laning va bozordagi narxni bilib turing.</p>
+      <form class="search" id="heroSearch">
+        <svg viewBox="0 0 24 24" class="ico"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" name="q" placeholder="Zot, hayvon yoki tuman..." autocomplete="off">
+        <button class="btn btn--accent" type="submit">Qidirish</button>
+      </form>
+      <div class="stats">
+        <div><b data-stat="listings">0</b><span>faol e'lon</span></div>
+        <div><b data-stat="categories">0</b><span>kategoriya</span></div>
+        <div><b data-stat="requests">0</b><span>xaridor so'rovi</span></div>
+        <div><b data-stat="users">0</b><span>foydalanuvchi</span></div>
+      </div>
+    </div>
+
+    <div class="hero__art">
+      <div class="tile tile--a" data-hero="1"><span>🐄</span></div>
+      <div class="tile tile--b" data-hero="2"><span>🐑</span></div>
+      <div class="tile tile--c" data-hero="3"><span>🐎</span></div>
+      <div class="float float--price" id="priceCard">
+        <small>Narx indeksi · <span data-pi="name">Qoramol</span></small>
+        <strong data-pi="avg">—</strong>
+        <em data-pi="change">• 0.0% · 30 kun</em>
+      </div>
+      <button class="float float--buyers" data-scroll="#buyers">
+        <svg viewBox="0 0 24 24" class="ico"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span><b>Xaridorlar qidiryapti</b><small><span data-stat="requests">0</span> ta faol so'rov</small></span>
+      </button>
+    </div>
+  </div>
+</section>
+
+<main>
+  <!-- ============ KATEGORIYALAR ============ -->
+  <section class="container section reveal" id="categories">
+    <div class="section__head">
+      <div>
+        <h2>Kategoriyalar</h2>
+        <p>Nima kerak? Bo'limni tanlang.</p>
+      </div>
+    </div>
+    <div class="cats" id="cats"></div>
+  </section>
+
+  <!-- ============ IMKONIYATLAR ============ -->
+  <section class="container section reveal" id="features">
+    <div class="section__head">
+      <div>
+        <h2>Bozor uchun kerakli hamma narsa</h2>
+        <p>Sotuvchi, xaridor va xizmat ko'rsatuvchilar uchun bitta platforma.</p>
+      </div>
+    </div>
+    <div class="features">
+      <article class="feature">
+        <i><svg viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8Z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></i>
+        <h3>E'lonlar</h3>
+        <p>Hayvon, yem va uskunalarni rasm va narxi bilan joylang yoki toping.</p>
+      </article>
+      <article class="feature">
+        <i><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></i>
+        <h3>Qidiryapman</h3>
+        <p>Nima kerakligini yozib qoldiring — sotuvchilarning o'zi sizga murojaat qiladi.</p>
+      </article>
+      <article class="feature">
+        <i><svg viewBox="0 0 24 24"><path d="M3 7h11v9H3zM14 10h4l3 3v3h-7z"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/></svg></i>
+        <h3>Xizmatlar</h3>
+        <p>Veterinar, tashuvchi, qassob va yem yetkazib beruvchilarni hududingizdan toping.</p>
+      </article>
+      <article class="feature">
+        <i><svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg></i>
+        <h3>Narx indeksi</h3>
+        <p>Kategoriya va hudud bo'yicha o'rtacha narx va uning o'zgarishini kuzating.</p>
+      </article>
+      <article class="feature">
+        <i><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.8 7L4 20l1.1-4.6A8 8 0 1 1 21 12Z"/></svg></i>
+        <h3>Ichki chat</h3>
+        <p>Sotuvchiga sayt ichida yozing — raqamingizni oshkor qilish shart emas.</p>
+      </article>
+      <article class="feature">
+        <i><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg></i>
+        <h3>Tekshirilgan e'lonlar</h3>
+        <p>Har bir e'lon moderatsiyadan o'tadi, ishonchli sotuvchilar belgi bilan ajratiladi.</p>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ E'LONLAR ============ -->
+  <section class="container section reveal" id="listings">
+    <div class="section__head">
+      <div>
+        <h2>So'nggi e'lonlar</h2>
+        <p id="listingsSub">Yangi joylangan e'lonlar.</p>
+      </div>
+      <button class="btn btn--outline" data-action="new-listing">+ E'lon berish</button>
+    </div>
+    <div class="toolbar">
+      <div class="chips" id="chips"></div>
+      <div class="toolbar__filters">
+        <select id="fRegion" aria-label="Hudud"><option value="">Barcha hududlar</option></select>
+        <select id="fSort" aria-label="Saralash">
+          <option value="">Eng yangi</option>
+          <option value="price_asc">Arzonroq</option>
+          <option value="price_desc">Qimmatroq</option>
+          <option value="popular">Ko'p ko'rilgan</option>
+        </select>
+      </div>
+    </div>
+    <div class="active-q" id="activeQ" hidden></div>
+    <div class="grid" id="grid"></div>
+    <div class="more"><button class="btn btn--outline" id="moreBtn" hidden>Yana ko'rsatish</button></div>
+  </section>
+
+  <!-- ============ XARIDORLAR ============ -->
+  <section class="container section reveal" id="buyers">
+    <div class="section__head">
+      <div>
+        <h2>Xaridorlar qidiryapti</h2>
+        <p>Sizda shu narsa bormi? Xaridor bilan bog'laning.</p>
+      </div>
+      <button class="btn btn--outline" data-action="new-request">+ So'rov qoldirish</button>
+    </div>
+    <div class="requests" id="requests"></div>
+  </section>
+
+  <!-- ============ ILOVA ============ -->
+  <section class="app reveal" id="app">
+    <div class="container app__in">
+      <div class="app__text">
+        <span class="pill pill--accent">Mobil ilova</span>
+        <h2 id="appTitle">3 daqiqada e'lon bering</h2>
+        <p id="appText">4 qadam: kategoriya, rasm, narx va hudud — tayyor.</p>
+        <div class="app__tabs" id="appTabs">
+          <button data-tab="bozor">Bozor</button>
+          <button data-tab="ishonch">Ishonch</button>
+          <button data-tab="narx">Narx indeksi</button>
+          <button data-tab="elon" class="on">E'lon berish</button>
+        </div>
+      </div>
+      <div class="phone">
+        <div class="phone__notch"></div>
+        <div class="phone__screen" id="phoneScreen"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ QADAMLAR ============ -->
+  <section class="container section reveal">
+    <div class="section__head"><div><h2>Uch qadamda boshlang</h2></div></div>
+    <div class="steps">
+      <div class="step"><b>01</b><h3>Telefon raqam bilan kiring</h3><p>Parol kerak emas — SMS kod bilan bir daqiqada.</p></div>
+      <div class="step"><b>02</b><h3>E'lon bering yoki qidiring</h3><p>Kategoriya, hudud va narx bo'yicha kerakli e'lonni toping.</p></div>
+      <div class="step"><b>03</b><h3>Sotuvchi bilan kelishing</h3><p>Qo'ng'iroq qiling yoki chatda yozing.</p></div>
+    </div>
+  </section>
+
+  <!-- ============ FAQ ============ -->
+  <section class="container section reveal" id="faq">
+    <div class="section__head"><div><h2>Ko'p beriladigan savollar</h2></div></div>
+    <div class="faq">
+      <details open>
+        <summary>Bosim Baraka'dan foydalanish pullikmi?</summary>
+        <p>Yo'q. Ro'yxatdan o'tish, e'lon berish va qidirish bepul. Faqat e'lonni ko'tarish (TOP, VIP) kabi qo'shimcha xizmatlar pullik bo'ladi.</p>
+      </details>
+      <details>
+        <summary>Qanday ro'yxatdan o'taman?</summary>
+        <p>Telefon raqamingizni kiriting va SMS orqali kelgan kodni yozing. Parol kerak emas.</p>
+      </details>
+      <details>
+        <summary>E'lonim qachon chiqadi?</summary>
+        <p>Har bir e'lon moderatsiyadan o'tadi — odatda bir necha soat ichida. Holatini «Mening e'lonlarim» bo'limida kuzatasiz.</p>
+      </details>
+      <details>
+        <summary>Sotuvchiga qanday ishonaman?</summary>
+        <p>«Tasdiqlangan sotuvchi» va «Vet hujjati bor» belgilariga e'tibor bering. Shubhali e'lon bo'lsa, «Shikoyat» tugmasi orqali xabar bering.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- ============ CTA ============ -->
+  <section class="container reveal">
+    <div class="cta">
+      <div>
+        <h2>Bugunoq boshlang — bepul</h2>
+        <p>Ro'yxatdan o'tish bir daqiqa vaqt oladi.</p>
+        <button class="btn btn--accent" data-action="login">Kirish / Ro'yxatdan o'tish →</button>
+      </div>
+      <div class="cta__art" aria-hidden="true"></div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="container footer__in">
+    <a href="/" class="brand brand--dark"><img src="/assets/logo.svg" alt="" width="32" height="32"><span>Bosim <b>Baraka</b></span></a>
+    <nav>
+      <a href="/privacy.html">Maxfiylik siyosati</a>
+      <a href="#" data-action="delete-account">Akkauntni o'chirish</a>
+      <a href="mailto:info@bosimbaraka.uz">info@bosimbaraka.uz</a>
+      <a href="#" data-action="toggle-sound" id="soundToggle">🔊 Ovoz: yoqilgan</a>
+    </nav>
+    <span class="muted">© <span id="year"></span> Bosim Baraka</span>
+  </div>
+</footer>
+
+<!-- Modal -->
+<div class="modal" id="modal" hidden>
+  <div class="modal__backdrop" data-close></div>
+  <div class="modal__box" role="dialog" aria-modal="true">
+    <button class="modal__x" data-close aria-label="Yopish">×</button>
+    <div id="modalBody"></div>
+  </div>
+</div>
+<div class="toasts" id="toasts"></div>
+
+<script src="/js/lamb.js?v=3"></script>
+<script src="/js/app.js?v=3"></script>
+</body>
+</html>

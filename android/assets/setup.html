@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Server manzili</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, Roboto, sans-serif; background: #F4F3EA; color: #1F2A22; }
+  .top { background: #15452B; color: #fff; padding: 34px 22px 30px; border-radius: 0 0 28px 28px; }
+  .logo { width: 64px; height: 64px; border-radius: 18px; background: #FFC629; display: grid; place-items: center; font-weight: 900; font-size: 34px; color: #15452B; margin-bottom: 14px; }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  .top p { margin: 0; opacity: .8; font-size: 14px; line-height: 1.45; }
+  .box { padding: 22px; }
+  label { display: block; font-weight: 700; font-size: 13px; color: #15452B; margin-bottom: 6px; }
+  input { width: 100%; height: 54px; border: 1.5px solid #E7E3D6; border-radius: 14px; padding: 0 14px; font-size: 17px; outline: none; background: #fff; }
+  input:focus { border-color: #2C6E4A; }
+  button { width: 100%; height: 52px; border: 0; border-radius: 16px; font-weight: 800; font-size: 16px; margin-top: 12px; }
+  .y { background: #FFC629; color: #15452B; }
+  .w { background: #fff; color: #15452B; border: 1px solid #E7E3D6; }
+  .msg { min-height: 22px; margin-top: 12px; font-size: 14px; font-weight: 600; }
+  .ok { color: #1F9D6B; } .bad { color: #E5484D; }
+  .help { margin-top: 22px; background: #fff; border-radius: 16px; padding: 14px 16px; font-size: 13.5px; line-height: 1.5; color: #4A5546; }
+  .help b { color: #15452B; }
+  .ver { text-align: center; color: #8A9285; font-size: 12px; margin: 18px 0; }
+</style>
+</head>
+<body>
+  <div class="top">
+    <div class="logo">B</div>
+    <h1>Bosim Baraka</h1>
+    <p>Test versiya. Ilova ulanadigan server manzilini kiriting.</p>
+  </div>
+  <div class="box">
+    <label for="u">Server manzili</label>
+    <input id="u" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <div class="msg" id="m"></div>
+    <button class="y" id="go">Ulanish</button>
+    <button class="w" id="test">Faqat tekshirish</button>
+    <div class="help">
+      <b>Internet orqali (ngrok):</b><br>
+      Kompyuterda <b>ishga_tushirish.bat</b> ishlab tursin. ngrok oynasidagi <b>https://….ngrok-free…</b> manzilini shu yerga yozing. ngrok qayta ishga tushsa, manzil o'zgaradi — yangisini kiriting.<br><br>
+      <b>Bitta Wi-Fi'da:</b> <b>http://KOMPYUTER-IP:8000</b>
+    </div>
+    <div class="ver" id="v"></div>
+  </div>
+<script>
+  var N = window.BosimNative;
+  var u = document.getElementById('u'), m = document.getElementById('m');
+  u.value = N ? N.getServer() : 'http://192.168.1.10:8000';
+  document.getElementById('v').textContent = N ? ('Versiya ' + N.getVersion()) : '';
+  var pendingGo = false;
+  function say(t, cls) { m.textContent = t; m.className = 'msg ' + (cls || ''); }
+  window.onServerTest = function (ok, msg) {
+    say(ok ? '✓ ' + msg : '✕ ' + msg, ok ? 'ok' : 'bad');
+    if (ok && pendingGo) { say('✓ Ulanmoqda...', 'ok'); N.setServer(u.value); }
+    pendingGo = false;
+  };
+  function check(goAfter) {
+    if (!u.value.trim()) { say('Manzilni kiriting', 'bad'); return; }
+    if (!N) { say('Bu sahifa faqat ilova ichida ishlaydi', 'bad'); return; }
+    pendingGo = goAfter;
+    say('Tekshirilmoqda...');
+    N.testServer(u.value);
+  }
+  document.getElementById('go').onclick = function () { check(true); };
+  document.getElementById('test').onclick = function () { check(false); };
+</script>
+</body>
+</html>

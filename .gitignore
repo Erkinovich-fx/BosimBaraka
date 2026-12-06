@@ -1,0 +1,14 @@
+data/
+__pycache__/
+android/build/
+android/keystore/
+dist/
+*.env
+.env*
+!.env.example
+ops/status.json
+*.jks
+*.keystore
+keystore.properties
+android/assets/*.local
+*.log

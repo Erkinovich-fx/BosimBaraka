@@ -1,7 +1,7 @@
 /* ============ Bosim Baraka — mobil ilova (SPA) ============ */
 (() => {
 "use strict";
-const APP_VERSION = "0.2.0 (test)";
+const APP_VERSION = "1.0.0";
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -98,6 +98,7 @@ const ROUTES = [
   [/^\/favs$/, favs, null, true],
   [/^\/edit-profile$/, editProfile, null, true],
   [/^\/login$/, login],
+  [/^\/pay\/(\d+)$/, payScreen, null, true],
 ];
 let cleanup = [];
 let currentPath = "";
@@ -261,7 +262,7 @@ async function listing(id) {
     <div class="actionbar">
       ${l.is_owner ? `<a class="btn btn--g" href="#/my">Mening e'lonlarim</a>` : `
         <button class="btn btn--w" id="chatBtn">${ICO.chat} Yozish</button>
-        ${l.phone ? `<a class="btn btn--y" href="tel:${esc(l.phone)}">${ICO.phone} Qo'ng'iroq</a>` : `<button class="btn btn--y" id="callBtn">${ICO.phone} Qo'ng'iroq</button>`}`}
+        ${l.phone ? `<a class="btn btn--y" data-contact="${l.id}" href="tel:${esc(l.phone)}">${ICO.phone} Qo'ng'iroq</a>` : `<button class="btn btn--y" id="callBtn">${ICO.phone} Qo'ng'iroq</button>`}`}
     </div>`;
   bindBack();
   const gt = $("#gt");
@@ -294,7 +295,8 @@ async function listing(id) {
     };
   };
 }
-const statusName = (s) => ({ pending: "Moderatsiyada", active: "Faol", rejected: "Rad etilgan", sold: "Sotilgan", archived: "Arxivda" }[s] || s);
+const statusName = (s) => ({ unpaid: "To'lanmagan", pending: "Moderatsiyada", active: "Faol", rejected: "Rad etilgan", sold: "Sotilgan", archived: "Arxivda", expired: "Muddati tugagan" }[s] || s);
+const PLATFORM = native ? "android" : (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bosim) ? "ios" : "app";
 function bindBack(fallback) { $$("[data-back]").forEach((b) => (b.onclick = () => back(fallback))); }
 
 // ================= KIRISH =================
@@ -311,8 +313,13 @@ function login() {
         <div class="err" id="err"></div>
         <button class="btn btn--y btn--block">Kod olish</button>
       </form>
+      ${S.meta.auth && S.meta.auth.telegram ? `<div class="or"><span>yoki</span></div>
+        <button class="btn btn--tg btn--block" id="tgBtn" type="button">✈️ Telegram orqali kirish</button>` : ""}
+      <p class="muted small" style="margin-top:16px;text-align:center">Kirish orqali <a href="/oferta" target="_blank">foydalanish shartlari</a> va
+        <a href="/privacy" target="_blank">maxfiylik siyosati</a>ga rozilik bildirasiz.</p>
     </div>`;
   bindBack();
+  $("#tgBtn") && ($("#tgBtn").onclick = () => tgLogin(next));
   const inp = $("#pf input");
   inp.addEventListener("input", () => {
     const d = inp.value.replace(/\D/g, "").replace(/^998/, "").slice(0, 9);
@@ -325,6 +332,32 @@ function login() {
     catch (err) { $("#err").textContent = err.message; btn.disabled = false; }
   };
 }
+async function tgLogin(next) {
+  let r;
+  try { r = await api("/auth/tg/start", { method: "POST" }); } catch (err) { return toast(err.message, "err"); }
+  if (native && native.openExternal) native.openExternal(r.url); else window.open(r.url, "_blank");
+  view().innerHTML = `<div class="topbar topbar--light"><button class="iconbtn" data-back>${ICO.back}</button><h1></h1></div>
+    <div class="pad"><h2 style="font-size:24px">Telegram orqali kirish</h2>
+      <p class="muted" style="margin:8px 0 18px">Telegram'da botni oching va <b>«📱 Raqamni yuborish»</b> tugmasini bosing. Shundan so'ng shu yerga qayting.</p>
+      <a class="btn btn--tg btn--block" href="${esc(r.url)}" target="_blank">Telegram'ni ochish</a>
+      <p class="muted" style="text-align:center;margin-top:16px" id="tgw">Tasdiqlash kutilmoqda...</p></div>`;
+  bindBack();
+  let alive = true; cleanup.push(() => { alive = false; });
+  const t0 = Date.now();
+  while (alive && Date.now() - t0 < 15 * 60 * 1000) {
+    await new Promise((res) => setTimeout(res, 2000));
+    if (!alive) return;
+    try {
+      const c = await api("/auth/tg/check", { method: "POST", body: { token: r.token, platform: PLATFORM, lang: I18N.lang } });
+      if (c.status === "ok") {
+        setSession(c.token, c.user); await loadMe();
+        if (c.is_new || !c.user.name) return location.replace(`#/edit-profile?first=1&next=${encodeURIComponent(next)}`);
+        toast("Xush kelibsiz!", "ok"); return location.replace(`#${next}`);
+      }
+    } catch (err) { const w = $("#tgw"); if (w) w.textContent = err.message; return; }
+  }
+}
+
 function codeStep(info, next) {
   view().innerHTML = `
     <div class="topbar topbar--light"><button class="iconbtn" id="b">${ICO.back}</button><h1></h1></div>
@@ -349,7 +382,7 @@ function codeStep(info, next) {
   const submit = async () => {
     const btn = $("#cf button"); btn.disabled = true;
     try {
-      const r = await api("/auth/verify", { method: "POST", body: { phone: info.phone, code: code.value } });
+      const r = await api("/auth/verify", { method: "POST", body: { phone: info.phone, code: code.value, platform: PLATFORM, lang: I18N.lang } });
       setSession(r.token, r.user); await loadMe();
       if (r.is_new || !r.user.name) return location.replace(`#/edit-profile?first=1&next=${encodeURIComponent(next)}`);
       toast("Xush kelibsiz!", "ok"); location.replace(`#${next}`);
@@ -368,7 +401,8 @@ async function profile() {
       <h2>Bosim Baraka'ga xush kelibsiz</h2>
       <p class="muted">E'lon berish, sotuvchiga yozish va saqlash uchun kiring.</p>
       <a class="btn btn--y btn--block" href="#/login?next=/profile">Kirish / Ro'yxatdan o'tish</a></div>
-      <div class="menu">${soundItem()}${nativeMenu()}<a href="/" target="_blank">${ICO.globe} Saytni ochish ${ICO.chev}</a></div>
+      <div class="menu">${langItem()}${soundItem()}${nativeMenu()}<a href="/" target="_blank">${ICO.globe} Saytni ochish ${ICO.chev}</a></div>
+      ${docsMenu()}
       <div class="ver">Bosim Baraka ${APP_VERSION}</div>`;
     bindNativeMenu(); return;
   }
@@ -382,7 +416,8 @@ async function profile() {
       <a href="#/chats">${ICO.chat} Xabarlar ${S.unread ? `<span class="badge" style="margin-left:auto">${S.unread}</span>` : ICO.chev}</a>
       <a href="#/edit-profile">${ICO.user} Profilni tahrirlash ${ICO.chev}</a>
     </div>
-    <div class="menu">${soundItem()}${nativeMenu()}<a href="/" target="_blank">${ICO.globe} Saytni ochish ${ICO.chev}</a>${u.is_admin ? `<a href="/admin" target="_blank">${ICO.server} Admin panel ${ICO.chev}</a>` : ""}</div>
+    <div class="menu">${langItem()}${soundItem()}${nativeMenu()}<a href="/" target="_blank">${ICO.globe} Saytni ochish ${ICO.chev}</a>${u.is_admin ? `<a href="/admin" target="_blank">${ICO.server} Admin panel ${ICO.chev}</a>` : ""}</div>
+    ${docsMenu()}
     <div class="menu">
       <button id="logout">${ICO.out} Chiqish</button>
       <button id="del" class="red">${ICO.trash} Akkauntni o'chirish</button>
@@ -396,6 +431,13 @@ async function profile() {
     $("#yes", box).onclick = async () => { try { await api("/me", { method: "DELETE" }); setSession(null, null); closeSheet(); toast("Akkaunt o'chirildi"); profile(); } catch (err) { toast(err.message, "err"); } };
   };
 }
+function langItem() {
+  return `<button id="langBtn">🌐&nbsp; Til / Язык <span class="muted small" style="margin-left:auto">${I18N.lang === "ru" ? "Русский" : "O'zbekcha"}</span></button>`;
+}
+function docsMenu() {
+  return `<div class="menu"><a href="/support" target="_blank">💬&nbsp; Yordam ${ICO.chev}</a><a href="/oferta" target="_blank">📄&nbsp; Ommaviy oferta ${ICO.chev}</a>
+    <a href="/privacy" target="_blank">🔒&nbsp; Maxfiylik siyosati ${ICO.chev}</a></div>`;
+}
 function nativeMenu() {
   if (!native) return "";
   let srv = ""; try { srv = native.getServer(); } catch { /* */ }
@@ -406,6 +448,7 @@ function soundItem() {
 }
 function bindNativeMenu() {
   const b = $("#srvBtn"); if (b) b.onclick = () => native.openSetup();
+  const lb = $("#langBtn"); if (lb) lb.onclick = () => I18N.toggle();
   const s = $("#sndBtn");
   if (s) s.onclick = () => { Lamb.setMuted(!Lamb.muted()); s.outerHTML = soundItem(); bindNativeMenu(); if (!Lamb.muted()) Lamb.baa(true); };
 }
@@ -443,6 +486,8 @@ async function myListings() {
   const render = async () => {
     const r = await api("/my/listings");
     $("#ml").innerHTML = r.items.map((l) => itemRow(l, `
+      ${l.status === "unpaid" ? `<button class="btn btn--y btn--sm" data-pay="${l.id}">To'lash</button>` : ""}
+      ${l.status === "expired" ? `<button class="btn btn--y btn--sm" data-pay="${l.id}">Uzaytirish</button>` : ""}
       ${l.status === "active" ? `<button class="btn btn--w btn--sm" data-st="${l.id}:sold">Sotildi</button>` : ""}
       ${["sold", "archived"].includes(l.status) ? `<button class="btn btn--w btn--sm" data-st="${l.id}:active">Qayta faollashtirish</button>` : ""}
       <button class="btn btn--danger btn--sm" data-del="${l.id}">O'chirish</button>`)).join("")
@@ -450,8 +495,9 @@ async function myListings() {
   };
   try { await render(); } catch (err) { $("#ml").innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
   $("#ml").onclick = async (e) => {
-    const st = e.target.closest("[data-st]"), del = e.target.closest("[data-del]");
+    const st = e.target.closest("[data-st]"), del = e.target.closest("[data-del]"), pay = e.target.closest("[data-pay]");
     try {
+      if (pay) { const o = await api(`/listings/${pay.dataset.pay}/pay`, { method: "POST" }); return go(`/pay/${o.id}`); }
       if (st) { const [id, s] = st.dataset.st.split(":"); await api(`/listings/${id}`, { method: "PATCH", body: { status: s } }); toast("Yangilandi", "ok"); S.feed.items = []; render(); }
       if (del) {
         const box = openSheet(`<h3>E'lonni o'chirasizmi?</h3><p class="muted">Buni qaytarib bo'lmaydi.</p><div class="form"><button class="btn btn--danger btn--block" id="yes">O'chirish</button><button class="btn btn--block" data-close-sheet>Bekor qilish</button></div>`);
@@ -513,6 +559,7 @@ function renderWizard() {
       <label class="field">Viloyat<select id="rg"><option value="">Tanlang</option>${S.meta.regions.map((r) => `<option ${r === d.region ? "selected" : ""}>${esc(r)}</option>`).join("")}</select></label>
       <label class="field">Tuman<input class="input" id="dt" maxlength="40" value="${esc(d.district)}" placeholder="Masalan: Zomin"></label>
       <label class="field">Aloqa uchun telefon<input class="input" id="ph" type="tel" inputmode="tel" value="${esc(d.phone)}"></label>
+      ${priceFor(d.category) ? `<p class="hint small">E'lon joylash narxi: <b>${num(priceFor(d.category))} so'm</b> · ${S.meta.billing.days} kun. To'lov Payme yoki Click orqali.</p>` : ""}
       <p class="hint small">E'lon moderatsiyadan o'tgach chiqadi — odatda bir necha soat ichida.</p>
       <div class="err" id="err"></div></div>`;
   }
@@ -565,12 +612,50 @@ function renderWizard() {
         price: d.negotiable ? null : d.price, description: d.description, urgent: d.urgent, vet_doc: d.vet_doc,
         region: d.region, district: d.district, phone: d.phone, images: d.images } });
       S.draft = null; S.feed.items = [];
+      if (r.status === "unpaid" && r.order) return location.replace(`#/pay/${r.order.id}`);
       view().innerHTML = `<div class="guest" style="padding-top:80px"><div style="font-size:72px">🎉</div>
         <h2>${r.status === "active" ? "E'lon chop etildi!" : "E'lon moderatsiyaga yuborildi"}</h2>
         <p class="muted">${r.status === "active" ? "E'loningiz bozorda ko'rinmoqda." : "Tekshiruvdan so'ng chiqadi. Holatini «Mening e'lonlarim»da kuzating."}</p>
         <a class="btn btn--y btn--block" href="#/my">Mening e'lonlarim</a><br><br><a class="btn btn--w btn--block" href="#/">Bozorga qaytish</a></div>`;
     } catch (err) { btn.disabled = false; btn.textContent = "E'lonni joylash"; $("#err").textContent = err.message; toast(err.message, "err"); }
   };
+}
+
+// ================= TO'LOV =================
+function priceFor(slug) { const b = S.meta.billing; return b && b.paid ? (b.prices[slug] || 0) : 0; }
+async function payScreen(id) {
+  view().innerHTML = `<div class="topbar"><button class="iconbtn" data-back>${ICO.back}</button><h1>To'lov</h1></div><div id="pv">${Lamb.html()}</div>`;
+  bindBack("#/my");
+  let o;
+  try { o = await api(`/orders/${id}`); } catch (err) { $("#pv").innerHTML = `<div class="empty">${esc(err.message)}</div>`; return; }
+  const draw = () => {
+    if (o.status === "paid") {
+      $("#pv").innerHTML = `<div class="guest" style="padding-top:50px"><div style="font-size:72px">✅</div><h2>To'lov qabul qilindi!</h2>
+        <p class="muted">E'loningiz moderatsiyaga yuborildi — odatda bir necha soat ichida chop etiladi.</p>
+        <a class="btn btn--y btn--block" href="#/my">Mening e'lonlarim</a></div>`;
+      return;
+    }
+    const L = o.pay || {}, provs = (S.meta.billing && S.meta.billing.providers) || [];
+    $("#pv").innerHTML = `<div class="pad">
+      <p class="muted">${o.kind === "renew" ? "E'lon muddatini uzaytirish" : "E'lonni joylashtirish"}${o.listing ? `: <b>${esc(o.listing.title)}</b>` : ""}</p>
+      <div class="paybox"><small>To'lov summasi</small><b>${num(o.amount)} so'm</b><span class="muted small">${S.meta.billing.days} kun davomida saytda va ilovada ko'rinadi</span></div>
+      <div class="form">
+        ${L.payme ? `<a class="paybtn paybtn--payme" href="${esc(L.payme)}">Payme orqali to'lash</a>` : ""}
+        ${L.click ? `<a class="paybtn paybtn--click" href="${esc(L.click)}">Click orqali to'lash</a>` : ""}
+        ${!L.payme && !L.click && provs.includes("dev") ? `<button class="btn btn--y btn--block" id="devPay">Sinov to'lovi (haqiqiy pul yechilmaydi)</button>` : ""}
+        ${o.status === "cancelled" ? `<p class="err">Buyurtma bekor qilingan.</p>` : ""}
+      </div>
+      <p class="muted small" style="text-align:center;margin-top:14px">To'lovdan so'ng e'lon moderatsiyadan o'tib chop etiladi. <a href="/oferta" target="_blank">Ommaviy oferta</a></p></div>`;
+    const dp = $("#devPay");
+    if (dp) dp.onclick = async () => { try { await api(`/orders/${o.id}/dev-pay`, { method: "POST" }); } catch (err) { toast(err.message, "err"); } };
+  };
+  draw();
+  let alive = true; cleanup.push(() => { alive = false; });
+  while (alive && o.status === "new") {
+    await new Promise((res) => setTimeout(res, 3000));
+    if (!alive) return;
+    try { const n = await api(`/orders/${id}`); if (n.status !== o.status) { o = n; S.feed.items = []; draw(); } } catch { /* */ }
+  }
 }
 
 // ================= QIDIRYAPMAN =================
@@ -691,6 +776,15 @@ async function init() {
     return;
   }
   await loadMe();
+  localStorage.setItem("bb_from_app", "1");
+  document.addEventListener("click", (e) => {
+    const c = e.target.closest("[data-contact]");
+    if (c) api(`/listings/${c.dataset.contact}/contact`, { method: "POST" }).catch(() => {});
+  });
+  if (S.meta.maintenance) document.body.insertAdjacentHTML("afterbegin", `<div class="maint">⚙️ Texnik ishlar olib borilmoqda</div>`);
+  let vid = localStorage.getItem("bb_vid");
+  if (!vid) { vid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/[^a-zA-Z0-9-]/g, ""); localStorage.setItem("bb_vid", vid); }
+  api("/t", { method: "POST", body: { vid, path: "/app/", platform: PLATFORM } }).catch(() => {});
   addEventListener("hashchange", router);
   router();
   setInterval(() => { if (S.user) loadMe(); }, 30000);

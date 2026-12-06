@@ -2,6 +2,12 @@
 
 Chorva bozori: e'lonlar, xaridor so'rovlari, ichki chat, narx indeksi va admin moderatsiya.
 
+**Ishga tushirish rejasi (domen, server, to'lovlar, Play Market, App Store): [LAUNCH.md](LAUNCH.md)**
+
+Imkoniyatlar: pullik e'lon joylash (Payme, Click), SMS (eskiz.uz) yoki Telegram orqali kirish, o'zbek/rus tillari,
+real statistika va grafikli admin panel (rollar, sozlamalar, to'lovlar, jurnal), sitemap va ulashish havolalari (`/e/<id>`),
+kunlik zaxira, Android (AAB, targetSdk 36) va iOS (GitHub Actions → TestFlight).
+
 - **Backend:** Python 3 (faqat standart kutubxona: `http.server` + `sqlite3`), hech narsa o'rnatish shart emas
 - **Frontend:** oddiy HTML/CSS/JS (`public/`)
 - **Baza:** `data/bosim.db` (SQLite, birinchi ishga tushishda namunaviy ma'lumot bilan yaratiladi)
@@ -102,10 +108,7 @@ Imzo kaliti birinchi yig'ishda `android/keystore/` ga yaratiladi (test uchun). U
 
 Telefon kompyuter bilan bitta Wi-Fi'da bo'lmasa, server ngrok orqali internetga chiqariladi.
 
-1. Bir marta: ngrok akkauntidagi tokenni kiriting
-   `& "$env:USERPROFILEndroid-tools
-grok
-grok.exe" config add-authtoken <TOKEN>`
+1. Bir marta: ngrok akkauntidagi tokenni kiriting: `ngrok config add-authtoken <TOKEN>`
 2. `ishga_tushirish.bat` ni ikki marta bosing — server va ngrok alohida oynalarda ochiladi.
 3. ngrok oynasidagi `Forwarding  https://....ngrok-free...` manzili — sayt va ilova manzili.
 4. Ilovada: Profil → Server manzili (yoki birinchi ochilishda) shu manzilni kiriting.

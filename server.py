@@ -86,6 +86,9 @@ TG_ADMIN_BOT_TOKEN = os.environ.get("TG_ADMIN_BOT_TOKEN", "") or TG_LOGIN_BOT_TO
 TG_ADMIN_CHAT_ID = os.environ.get("TG_ADMIN_CHAT_ID", "")
 
 SMS_DAILY_LIMIT = int(os.environ.get("SMS_DAILY_LIMIT", "2000"))  # SMS byudjetini himoya qilish
+# Play Market / App Store tekshiruvchilari uchun: doimiy raqam va kod (SMS yuborilmaydi). Admin bo'lmasin!
+REVIEW_PHONE = os.environ.get("REVIEW_PHONE", "")
+REVIEW_CODE = re.sub(r"\D", "", os.environ.get("REVIEW_CODE", ""))
 SUPPORT_PHONE = os.environ.get("SUPPORT_PHONE", "")
 SUPPORT_TG = os.environ.get("SUPPORT_TG", "")
 
@@ -802,8 +805,13 @@ def api_send_code(ctx):
         notify_admin(f"⚠️ SMS kunlik limiti ({SMS_DAILY_LIMIT}) tugadi. Hujum bo'lishi mumkin.")
         raise ApiError(503, "SMS xizmati vaqtincha band. Telegram orqali kiring yoki keyinroq urinib ko'ring")
     code = f"{secrets.randbelow(1_000_000):06d}"
+    review = bool(REVIEW_PHONE and REVIEW_CODE and phone == norm_phone(REVIEW_PHONE) and phone not in ADMIN_PHONES)
+    if review:
+        code = REVIEW_CODE
     ctx.conn.execute("INSERT INTO sms_codes(phone,code,created_at,ip) VALUES(?,?,?,?)", (phone, code, now(), ctx.ip))
     ctx.conn.commit()
+    if review:
+        return {"ok": True, "phone": phone, "sms_sent": True}
     sent = send_sms(phone, f"Bosim Baraka: tasdiqlash kodi {code}")
     res = {"ok": True, "phone": phone, "sms_sent": sent}
     # Sinov rejimida kod javobda qaytadi. Admin raqamlari uchun hech qachon —

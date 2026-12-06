@@ -1,0 +1,55 @@
+# iOS ilovani Apple imzosiz yig'ib, IPA fayl qiladi — $99 to'lamasdan o'z iPhone'ingizda sinash uchun.
+# IPA'ni Windows'da Sideloadly yordamida oddiy (bepul) Apple ID bilan imzolab o'rnatasiz (7 kun ishlaydi).
+#
+# Ishga tushirish: GitHub → Actions → "iOS IPA (imzosiz)" → Run workflow
+#   (ios/ papkasi o'zgarganda avtomatik ham ishlaydi)
+# Natija: ishga tushirilgan run sahifasining pastida "BosimBaraka-unsigned-ipa" (Artifacts)
+name: iOS IPA (imzosiz)
+on:
+  workflow_dispatch:
+    inputs:
+      server:
+        description: "Ilova ochadigan server (masalan https://xxxx.ngrok-free.dev)"
+        required: false
+        default: ""
+  push:
+    branches: [main]
+    paths: ["ios/**", ".github/workflows/ios-unsigned.yml"]
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: XcodeGen
+        run: brew install xcodegen
+      - name: Server manzili
+        if: ${{ inputs.server != '' }}
+        run: /usr/libexec/PlistBuddy -c "Set :BBServerURL ${{ inputs.server }}" ios/Info.plist
+      - name: Loyiha yaratish
+        working-directory: ios
+        env:
+          APPLE_TEAM_ID: ""
+        run: xcodegen generate
+      - name: Yig'ish (imzosiz)
+        working-directory: ios
+        run: |
+          xcodebuild -project BosimBaraka.xcodeproj -scheme BosimBaraka -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/dd" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" \
+            build | tail -40
+          test ${PIPESTATUS[0]} -eq 0
+      - name: IPA qilish
+        run: |
+          APP=$(find "$RUNNER_TEMP/dd/Build/Products/Release-iphoneos" -maxdepth 1 -name "*.app" | head -1)
+          echo "App: $APP"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP" "$RUNNER_TEMP/ipa/Payload/"
+          cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/BosimBaraka-unsigned.ipa" Payload
+          ls -la "$GITHUB_WORKSPACE/BosimBaraka-unsigned.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BosimBaraka-unsigned-ipa
+          path: BosimBaraka-unsigned.ipa
+          retention-days: 30

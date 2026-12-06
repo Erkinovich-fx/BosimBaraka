@@ -37,9 +37,10 @@ final class WebViewController: UIViewController, WKNavigationDelegate, WKUIDeleg
         """
         ucc.addUserScript(WKUserScript(source: bridge, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         cfg.userContentController = ucc
-        cfg.applicationNameForUserAgent = "BosimBarakaApp/\(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") ?? "1.0") (iOS)"
-
         web = WKWebView(frame: .zero, configuration: cfg)
+        // Brauzerga o'xshamaydigan User-Agent: bepul ngrok'ning ogohlantirish sahifasi chiqmasligi uchun (Android'dagidek)
+        let ver = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String) ?? "1.0"
+        web.customUserAgent = "BosimBarakaApp/\(ver) (iOS \(UIDevice.current.systemVersion); WebView)"
         web.navigationDelegate = self
         web.uiDelegate = self
         web.allowsBackForwardNavigationGestures = true

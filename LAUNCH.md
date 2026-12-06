@@ -73,6 +73,8 @@ Narxlarni admin paneldan o'zgartirasiz: **Admin → Sozlamalar** (har kategoriya
 
 ## 5. App Store (Mac kerak emas)
 
+> **$99 to'lashdan oldin sinash:** iPhone'ga bepul Apple ID bilan o'rnatish (7 kun ishlaydi) — [ios/SIDELOAD.md](ios/SIDELOAD.md).
+
 1. App Store Connect → "My Apps" → "+" → Bundle ID `uz.bosimbaraka.app`, nom *Bosim Baraka*.
 2. App Store Connect → Users and Access → Integrations → **App Store Connect API** → yangi kalit (App Manager) → `.p8` faylni yuklab oling.
 3. GitHub → repo → Settings → Secrets → Actions: `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8_BASE64` (`.p8` faylning base64'i; Windows'da: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("AuthKey_XXX.p8"))`).

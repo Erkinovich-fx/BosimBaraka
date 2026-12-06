@@ -14,7 +14,7 @@ on:
         default: ""
   push:
     branches: [main]
-    paths: ["ios/**", ".github/workflows/ios-unsigned.yml"]
+    paths: ["ios/**", "!ios/**/*.md", ".github/workflows/ios-unsigned.yml"]
 
 jobs:
   build:

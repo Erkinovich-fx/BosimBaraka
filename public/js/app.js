@@ -87,9 +87,15 @@ function closeModal() {
   document.body.style.overflow = "";
 }
 
-function requireAuth(next) {
+function requireAuth(next, route = "/") {
   if (state.user) return next();
+  state.afterLogin = route;
   openLogin(next);
+}
+
+// Kirgandan keyin — yon panelli kabinet (/app/)
+function goCabinet(route) {
+  location.href = "/app/#" + (route || state.afterLogin || "/");
 }
 
 // ---------- header / auth ----------
@@ -109,6 +115,7 @@ function renderAuth() {
       </button>
       <div class="dropdown" id="userMenu" hidden>
         <div class="who"><b>${esc(u.name || "Foydalanuvchi")}</b>${esc(u.phone)}</div>
+        <button data-action="cabinet">Kabinetga o'tish →</button>
         <button data-action="new-listing">+ E'lon berish</button>
         <button data-action="my-listings">Mening e'lonlarim</button>
         <button data-action="messages">Xabarlar ${state.unread ? `<span class="conv__unread">${state.unread}</span>` : ""}</button>
@@ -193,9 +200,9 @@ async function tgLogin(next) {
       if (c.status === "ok") {
         setSession(c.token, c.user);
         await loadMe();
-        if (c.is_new || !c.user.name) return openProfile(next, true);
-        toast("Xush kelibsiz!", "ok"); closeModal(); next && next();
-        return;
+        if (c.is_new || !c.user.name) return openProfile(() => goCabinet(), true);
+        toast("Xush kelibsiz!", "ok");
+        return goCabinet();
       }
     } catch (err) { $("#tgWait") && ($("#tgWait").textContent = err.message); return; }
   }
@@ -233,10 +240,9 @@ function codeStep(info, next) {
       const r = await api("/auth/verify", { method: "POST", body: { phone: info.phone, code: e.target.code.value, platform: "web", lang: I18N.lang } });
       setSession(r.token, r.user);
       await loadMe();
-      if (r.is_new || !r.user.name) return openProfile(next, true);
+      if (r.is_new || !r.user.name) return openProfile(() => goCabinet(), true);
       toast("Xush kelibsiz!", "ok");
-      closeModal();
-      next && next();
+      return goCabinet();
     } catch (err) {
       $("#codeErr").textContent = err.message;
       btn.disabled = false;
@@ -896,11 +902,12 @@ const ACTIONS = {
   login: () => openLogin(),
   logout,
   profile: () => requireAuth(() => openProfile()),
-  "new-listing": () => requireAuth(() => openListingForm()),
+  "new-listing": () => requireAuth(() => openListingForm(), "/new"),
   "new-request": () => requireAuth(openRequestForm),
-  "my-listings": () => requireAuth(() => openMyListings()),
-  favorites: () => requireAuth(() => openMyListings("fav")),
-  messages: () => requireAuth(openMessages),
+  "my-listings": () => requireAuth(() => openMyListings(), "/my"),
+  favorites: () => requireAuth(() => openMyListings("fav"), "/favs"),
+  messages: () => requireAuth(openMessages, "/chats"),
+  cabinet: () => goCabinet("/"),
   "delete-account": deleteAccount,
   lang: () => I18N.toggle(),
   "toggle-sound": () => { Lamb.setMuted(!Lamb.muted()); renderSoundToggle(); if (!Lamb.muted()) Lamb.baa(true); },
@@ -929,6 +936,16 @@ document.addEventListener("click", async (e) => {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#modal").hidden) closeModal(); });
 
 async function init() {
+  const qs1 = new URLSearchParams(location.search);
+  if (state.token && qs1.get("landing") !== "1") {
+    try {
+      const me = await api("/me");
+      if (me.user) {
+        const lid0 = window.__OPEN_LISTING || qs1.get("listing");
+        return location.replace("/app/#" + (lid0 ? `/listing/${lid0}` : qs1.get("my") === "1" ? "/my" : "/"));
+      }
+    } catch { /* token eskirgan — oddiy sahifa */ }
+  }
   $("#year").textContent = new Date().getFullYear();
   const header = $("#header");
   const onScroll = () => header.classList.toggle("scrolled", scrollY > 20);

@@ -28,6 +28,11 @@ const ICO = {
   chev: '<svg viewBox="0 0 24 24" class="chev"><path d="m9 18 6-6-6-6"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   flag: '<svg viewBox="0 0 24 24"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1zM4 22v-7"/></svg>',
+  home: '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+  search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>',
+  chart: '<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></svg>',
+  help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>',
+  shield: '<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
 };
 
 function timeAgo(ts) {
@@ -76,11 +81,13 @@ async function api(path, { method = "GET", body } = {}) {
 function setSession(token, user) {
   S.token = token; S.user = user;
   if (token) localStorage.setItem("bc_token", token); else localStorage.removeItem("bc_token");
+  renderSide();
 }
 async function loadMe() {
   if (!S.token) { S.user = null; return; }
   try { const r = await api("/me"); S.user = r.user; S.unread = r.unread; } catch { /* */ }
   $("#unreadDot").hidden = !S.unread;
+  renderSide();
 }
 
 // ---------- marshrutlash ----------
@@ -98,6 +105,7 @@ const ROUTES = [
   [/^\/favs$/, favs, null, true],
   [/^\/edit-profile$/, editProfile, null, true],
   [/^\/login$/, login],
+  [/^\/prices$/, prices, "prices"],
   [/^\/pay\/(\d+)$/, payScreen, null, true],
 ];
 let cleanup = [];
@@ -112,6 +120,7 @@ async function router() {
     if (!m) continue;
     if (auth && !S.user) { location.replace(`#/login?next=${encodeURIComponent(path)}`); return; }
     document.body.classList.toggle("no-tabbar", !tab);
+    renderSide(path);
     $$("#tabbar [data-tab]").forEach((a) => a.classList.toggle("on", a.dataset.tab === tab));
     closeSheet();
     await fn(...m.slice(1));
@@ -123,6 +132,36 @@ async function router() {
 const go = (p) => { location.hash = p; };
 const back = (fallback = "#/") => { if (history.length > 1) history.back(); else location.replace(fallback); };
 const qparam = (k) => new URLSearchParams(location.hash.split("?")[1] || "").get(k);
+
+// ---------- yon panel (kompyuter ekrani) ----------
+const NAV = [
+  ["/", "home", "Bosh sahifa"], ["/requests", "search", "Qidiryapman"], ["/chats", "chat", "Xabarlar"],
+  ["/my", "list", "Mening e'lonlarim"], ["/favs", "heart", "Saqlanganlar"], ["/prices", "chart", "Narxlar"],
+  ["/profile", "user", "Profil"],
+];
+function renderSide(path = (location.hash.slice(1) || "/").split("?")[0]) {
+  const side = $("#side"); if (!side) return;
+  const u = S.user;
+  const active = (p) => (p === "/" ? path === "/" || path.startsWith("/listing") : path === p || path.startsWith(p + "/"));
+  side.innerHTML = `
+    <a class="side__brand" href="#/"><img src="/assets/logo.svg" alt=""><span>Bosim <b>Baraka</b><small>Chorva bozori</small></span></a>
+    <a class="btn btn--y btn--block side__add" href="#/new">${ICO.plus} E'lon berish</a>
+    <nav class="side__nav">${NAV.map(([p, ic, t]) => `<a href="#${p}" class="${active(p) ? "on" : ""}">${ICO[ic]}<span>${t}</span>${p === "/chats" && S.unread ? `<i class="badge">${S.unread}</i>` : ""}</a>`).join("")}
+      ${u && u.is_admin ? `<a href="/admin" target="_blank">${ICO.shield}<span>Admin panel</span></a>` : ""}
+      <a href="/support" target="_blank">${ICO.help}<span>Yordam</span></a>
+      <a href="/?landing=1">${ICO.globe}<span>Sayt</span></a>
+    </nav>
+    <div class="side__user">${u ? `
+      <span class="avatar">${esc(initials(u.name, u.phone))}</span>
+      <div class="side__who"><b>${esc(u.name || "Foydalanuvchi")}</b><small>${esc(u.phone)}</small></div>
+      <button class="side__out" id="sideOut" title="Chiqish">${ICO.out}</button>`
+      : `<a class="btn btn--w btn--block" href="#/login?next=/">Kirish</a>`}</div>`;
+  const out = $("#sideOut");
+  if (out) out.onclick = async () => {
+    try { await api("/auth/logout", { method: "POST" }); } catch { /* */ }
+    setSession(null, null); S.unread = 0; toast("Tizimdan chiqdingiz"); location.hash = "#/"; renderSide();
+  };
+}
 
 // ---------- sheet ----------
 function openSheet(html) { $("#sheetBox").innerHTML = html; $("#sheet").hidden = false; return $("#sheetBox"); }
@@ -153,10 +192,29 @@ async function home() {
       </form>
       <div class="pi" id="pi"><div><small>Narx indeksi · Qoramol</small><b>—</b></div><span></span></div>
     </div>
+    <div class="dhead">
+      <div><div class="dhead__hi">${S.user ? `Assalomu alaykum, ${esc(S.user.name || "do'st")}` : "Xush kelibsiz"}</div><h1>Bosh sahifa</h1></div>
+      <form class="dsearch" id="dsf">${ICO.search}<input type="search" name="q" placeholder="Zot, hayvon, tuman..." value="${esc(f.q)}"></form>
+      <a class="btn btn--g" href="#/new">${ICO.plus} E'lon berish</a>
+    </div>
+    <div class="dhero">
+      ${S.meta.images?.hero?.["1"] ? `<img src="${esc(S.meta.images.hero["1"])}" alt="">` : ""}
+      <div class="dhero__in">
+        <span class="dhero__pill" id="dActive">E'lonlar</span>
+        <h2>Chorva bozori — bir joyda</h2>
+        <p>Qoramol, qo'y, echki, ot va yem-xashak — butun O'zbekiston bo'yicha. Toping, solishtiring va sotuvchi bilan to'g'ridan-to'g'ri bog'laning.</p>
+        <div class="dhero__btns"><a class="btn btn--y" href="#grid" id="toFeed">E'lonlarni ko'rish</a><a class="btn btn--ghost" href="#/requests">Qidiryapman</a></div>
+      </div>
+    </div>
+    <div class="dcards">
+      <div class="dcard dcard--g" id="dPi"><small>Narx indeksi · Qoramol</small><b>—</b><span></span></div>
+      <a class="dcard dcard--y" href="#/requests"><small>Xaridorlar qidiryapti</small><b id="dReq">—</b><span>Sotuvchi sifatida javob bering →</span></a>
+      <a class="dcard" href="${S.user ? "#/my" : "#/login?next=/my"}" id="dMine"><small>Mening e'lonlarim</small><b>${S.user ? "—" : "Kirish"}</b><span>${S.user ? "Holat va to'lovlar →" : "E'lon berish uchun kiring →"}</span></a>
+    </div>
     <div class="section-title"><h2>Kategoriyalar</h2></div>
     <div class="cats" id="cats">${[{ slug: "", name: "Barchasi", icon: "✨" }, ...S.meta.categories].map((c) => `
       <button class="cat ${c.slug === f.category ? "on" : ""}" data-cat="${c.slug}">
-        <div class="cat__img">${catPic(c.slug) ? `<img src="${esc(catPic(c.slug))}" alt="">` : c.icon}</div>${esc(c.name)}</button>`).join("")}</div>
+        <div class="cat__img">${catPic(c.slug) ? `<img src="${esc(catPic(c.slug))}" alt="">` : c.icon}</div><span>${esc(c.name)}</span><small class="cat__n" data-n="${c.slug}"></small></button>`).join("")}</div>
     <div class="filters">
       <select id="fr"><option value="">Barcha hududlar</option>${S.meta.regions.map((r) => `<option ${r === f.region ? "selected" : ""}>${esc(r)}</option>`).join("")}</select>
       <select id="fs">${[["", "Eng yangi"], ["price_asc", "Arzonroq"], ["price_desc", "Qimmatroq"], ["popular", "Ommabop"]].map(([v, t]) => `<option value="${v}" ${v === f.sort ? "selected" : ""}>${t}</option>`).join("")}</select>
@@ -166,6 +224,9 @@ async function home() {
     <div class="sentinel" id="sentinel"></div>`;
 
   $("#sf").onsubmit = (e) => { e.preventDefault(); e.target.q.blur(); f.q = e.target.q.value.trim(); reloadFeed(); };
+  $("#dsf").onsubmit = (e) => { e.preventDefault(); f.q = e.target.q.value.trim(); reloadFeed(); $("#grid").scrollIntoView({ behavior: "smooth" }); };
+  $("#toFeed").onclick = (e) => { e.preventDefault(); $("#feedTitle").scrollIntoView({ behavior: "smooth" }); };
+  loadDashCards();
   $("#cats").onclick = (e) => {
     const b = e.target.closest("[data-cat]"); if (!b) return;
     vibrate(); f.category = b.dataset.cat;
@@ -177,6 +238,9 @@ async function home() {
 
   api("/price-index?category=qoramol").then((p) => {
     const cls = p.change > 0 ? "up" : p.change < 0 ? "down" : "";
+    const d = $("#dPi");
+    if (d) d.innerHTML = `<small>Narx indeksi · ${esc(p.category_name)}</small><b>${p.avg ? price(p.avg) : "—"}</b>
+      <span class="${cls}">${p.change > 0 ? "▲" : p.change < 0 ? "▼" : "•"} ${Math.abs(p.change).toFixed(1)}% · ${p.days} kun</span>`;
     $("#pi") && ($("#pi").innerHTML = `<div><small>Narx indeksi · ${esc(p.category_name)}</small><b>${p.avg ? price(p.avg) : "—"}</b></div>
       <span class="${cls}">${p.change > 0 ? "▲" : p.change < 0 ? "▼" : "•"} ${Math.abs(p.change).toFixed(1)}% · ${p.days} kun</span>`);
   }).catch(() => {});
@@ -185,6 +249,21 @@ async function home() {
   const io = new IntersectionObserver((en) => { if (en[0].isIntersecting) loadMore(); }, { rootMargin: "400px" });
   io.observe($("#sentinel"));
   cleanup.push(() => io.disconnect());
+}
+async function loadDashCards() {
+  api("/categories").then((r) => {
+    let total = 0;
+    r.items.forEach((c) => { total += c.count; const el = $(`[data-n="${c.slug}"]`); if (el) el.textContent = `${c.count} e'lon`; });
+    const all = $('[data-n=""]'); if (all) all.textContent = `${total} e'lon`;
+    const a = $("#dActive"); if (a) a.textContent = `${total} ta faol e'lon`;
+  }).catch(() => {});
+  api("/stats").then((s) => { const el = $("#dReq"); if (el) el.textContent = `${s.requests} ta so'rov`; }).catch(() => {});
+  if (S.user) api("/my/listings").then((r) => {
+    const el = $("#dMine b"); if (!el) return;
+    const act = r.items.filter((l) => l.status === "active").length;
+    const wait = r.items.filter((l) => ["pending", "unpaid"].includes(l.status)).length;
+    el.textContent = `${act} faol${wait ? ` · ${wait} kutilmoqda` : ""}`;
+  }).catch(() => {});
 }
 function renderFeed() {
   const f = S.feed;
@@ -220,6 +299,23 @@ async function loadMore(force = false, t0 = 0) {
     f.loading = false;
     if (sent) { sent.innerHTML = ""; sent.style.height = ""; }
   }
+}
+
+// ================= NARXLAR =================
+async function prices() {
+  view().innerHTML = `<div class="topbar"><h1>Narxlar</h1></div>
+    <p class="muted small" style="margin:12px 14px">Kategoriya bo'yicha o'rtacha narx (faol va sotilgan e'lonlar asosida) va 30 kunlik o'zgarish.</p>
+    <div class="pgrid" id="pg">${Lamb.html("Narxlar hisoblanmoqda...")}</div>`;
+  const cats = S.meta.categories;
+  const rows = await Promise.all(cats.map((c) => api(`/price-index?category=${c.slug}`).catch(() => null)));
+  $("#pg").innerHTML = rows.map((p, i) => {
+    if (!p) return "";
+    const c = cats[i], cls = p.change > 0 ? "up" : p.change < 0 ? "down" : "";
+    return `<div class="pcard"><div class="pcard__h">${catPic(c.slug) ? `<img src="${esc(catPic(c.slug))}" alt="">` : `<span>${c.icon}</span>`}<b>${esc(c.name)}</b></div>
+      <div class="pcard__v">${p.avg ? price(p.avg) : "Ma'lumot yo'q"}</div>
+      <div class="pcard__c ${cls}">${p.change > 0 ? "▲" : p.change < 0 ? "▼" : "•"} ${Math.abs(p.change).toFixed(1)}% · ${p.samples} ta e'lon</div>
+      ${p.regions.length ? `<div class="pcard__r">${p.regions.slice(0, 3).map((r) => `<div><span>${esc(r.region)}</span><b>${price(r.avg)}</b></div>`).join("")}</div>` : ""}</div>`;
+  }).join("");
 }
 
 // ================= E'LON SAHIFASI =================

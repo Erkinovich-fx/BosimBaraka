@@ -1871,6 +1871,19 @@ def click_handle(conn, p, action):
 
 # --------------------------------------------------------------------------- HTTP
 
+TEMPLATED = {"oferta.html", "privacy.html", "support.html"}
+
+
+def page_vars():
+    """Yuridik sahifalardagi rekvizitlar (.env dan). To'ldirilmagani — chiziq bilan."""
+    blank = "________"
+    return {
+        "TASHKILOT_NOMI": os.environ.get("COMPANY_NAME", blank), "STIR": os.environ.get("COMPANY_TIN", blank),
+        "MANZIL": os.environ.get("COMPANY_ADDRESS", blank), "BANK": os.environ.get("COMPANY_BANK", blank),
+        "HISOB_RAQAM": os.environ.get("COMPANY_ACCOUNT", blank), "MFO": os.environ.get("COMPANY_MFO", blank),
+        "TELEFON": SUPPORT_PHONE or blank, "SUPPORT_PHONE": SUPPORT_PHONE, "SUPPORT_TG": SUPPORT_TG.lstrip("@"),
+    }
+
 class Ctx:
     def __init__(self, conn, query, body, user, token, ip=""):
         self.conn, self.query, self.body, self.user, self.token, self.ip = conn, query, body, user, token, ip
@@ -2023,6 +2036,11 @@ class Handler(BaseHTTPRequestHandler):
             if base is PUBLIC and "." not in rel.rsplit("/", 1)[-1]:
                 return self.send_file(PUBLIC / "index.html")
             return self.send_json(404, {"error": "Topilmadi"})
+        if target.name in TEMPLATED:
+            text = target.read_text(encoding="utf-8")
+            for k, v in page_vars().items():
+                text = text.replace("{{" + k + "}}", html.escape(v))
+            return self.send_text(200, text, "text/html; charset=utf-8")
         return self.send_file(target, cache)
 
     # --- API

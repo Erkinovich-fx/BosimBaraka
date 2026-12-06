@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Akkauntni o'chirish — Bosim Baraka</title>
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=4">
+  <style>
+    .doc { max-width: 680px; margin: 40px auto 80px; background: #fff; border-radius: 24px; padding: 36px; line-height: 1.6; }
+    .doc h1 { font-size: 28px; } .doc h2 { font-size: 18px; margin-top: 24px; } .doc li, .doc p { color: #3A4A3F; }
+    .box { background: var(--yellow-soft); border-radius: 16px; padding: 18px; margin: 18px 0; }
+    @media (max-width: 600px) { .doc { padding: 22px 16px; margin: 16px 10px; } }
+  </style>
+  <script src="/js/i18n.js?v=4"></script>
+</head>
+<body>
+  <div style="background:var(--green)"><div class="container" style="height:64px;display:flex;align-items:center">
+    <a href="/" class="brand"><img src="/assets/logo.svg" alt="" width="32" height="32"><span>Bosim <b>Baraka</b></span></a>
+  </div></div>
+  <article class="doc">
+    <h1>Akkauntni o'chirish</h1>
+    <p>Bosim Baraka akkauntingizni va unga bog'liq barcha ma'lumotlarni o'chirishingiz mumkin.</p>
+    <h2>Nimalar o'chiriladi</h2>
+    <ul>
+      <li>Profil (telefon raqam, ism, hudud)</li>
+      <li>Barcha e'lonlar va ularning rasmlari</li>
+      <li>Chat xabarlari, xaridor so'rovlari, saqlanganlar</li>
+    </ul>
+    <p>To'lov yozuvlari (summa va sana, shaxsiy ma'lumotlarsiz) buxgalteriya qonunchiligi talabi bilan saqlanadi.</p>
+
+    <div class="box" id="box">
+      <p id="state">Tekshirilmoqda...</p>
+      <div id="acts"></div>
+    </div>
+
+    <h2>Ilova orqali</h2>
+    <p>Bosim Baraka ilovasida: <b>Profil → Akkauntni o'chirish</b>.</p>
+    <h2>Kira olmasangiz</h2>
+    <p>Akkauntga bog'langan raqamdan <a href="mailto:info@bosimbaraka.uz?subject=Akkauntni%20o'chirish">info@bosimbaraka.uz</a> manziliga yozing — 7 kun ichida o'chiriladi.</p>
+  </article>
+  <script>
+  (async () => {
+    const token = localStorage.getItem("bc_token");
+    const state = document.getElementById("state"), acts = document.getElementById("acts");
+    const h = { "ngrok-skip-browser-warning": "1" };
+    if (token) h.Authorization = "Bearer " + token;
+    let me = null;
+    try { const r = await fetch("/api/me", { headers: h }); if (r.ok) me = (await r.json()).user; } catch (e) {}
+    if (!me) {
+      state.textContent = "Akkauntni o'chirish uchun avval tizimga kiring.";
+      acts.innerHTML = '<a class="btn btn--accent" href="/?login=1">Kirish</a>';
+      return;
+    }
+    state.innerHTML = "Siz <b>" + me.phone + "</b> raqami bilan kirgansiz.";
+    acts.innerHTML = '<button class="btn btn--danger" id="del">Akkauntni butunlay o\'chirish</button>';
+    document.getElementById("del").onclick = async () => {
+      if (!confirm("Akkauntingiz, barcha e'lonlaringiz va xabarlaringiz butunlay o'chiriladi. Buni qaytarib bo'lmaydi.")) return;
+      const r = await fetch("/api/me", { method: "DELETE", headers: h });
+      if (r.ok) { localStorage.removeItem("bc_token"); state.textContent = "Akkaunt o'chirildi"; acts.innerHTML = ""; }
+      else state.textContent = "Xatolik yuz berdi";
+    };
+  })();
+  </script>
+</body>
+</html>

@@ -10,8 +10,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=3">
-  <link rel="stylesheet" href="/css/lamb.css?v=3">
+  <meta property="og:site_name" content="Bosim Baraka">
+  <meta property="og:image" content="/assets/hero/1.jpg">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="apple-touch-icon" href="/assets/icon-192.png">
+  <link rel="stylesheet" href="/css/style.css?v=4">
+  <link rel="stylesheet" href="/css/lamb.css?v=4">
+  <script src="/js/i18n.js?v=4"></script>
 </head>
 <body>
 
@@ -30,6 +35,7 @@
       <a href="#faq">Savollar</a>
     </nav>
     <div class="header__actions">
+      <button class="langbtn" data-action="lang" aria-label="Til / Язык"></button>
       <button class="btn btn--ghost-light hide-sm" data-action="new-listing">+ E'lon berish</button>
       <div id="authSlot">
         <button class="btn btn--accent" data-action="login">Kirish</button>
@@ -206,7 +212,7 @@
     <div class="faq">
       <details open>
         <summary>Bosim Baraka'dan foydalanish pullikmi?</summary>
-        <p>Yo'q. Ro'yxatdan o'tish, e'lon berish va qidirish bepul. Faqat e'lonni ko'tarish (TOP, VIP) kabi qo'shimcha xizmatlar pullik bo'ladi.</p>
+        <p>Ro'yxatdan o'tish, qidirish va sotuvchiga yozish bepul. E'lon joylash kategoriyaga qarab 5 000 so'mdan boshlanadi va 30 kun turadi. To'lov Payme yoki Click orqali.</p>
       </details>
       <details>
         <summary>Qanday ro'yxatdan o'taman?</summary>
@@ -227,7 +233,7 @@
   <section class="container reveal">
     <div class="cta">
       <div>
-        <h2>Bugunoq boshlang — bepul</h2>
+        <h2>Bugunoq boshlang</h2>
         <p>Ro'yxatdan o'tish bir daqiqa vaqt oladi.</p>
         <button class="btn btn--accent" data-action="login">Kirish / Ro'yxatdan o'tish →</button>
       </div>
@@ -240,8 +246,10 @@
   <div class="container footer__in">
     <a href="/" class="brand brand--dark"><img src="/assets/logo.svg" alt="" width="32" height="32"><span>Bosim <b>Baraka</b></span></a>
     <nav>
-      <a href="/privacy.html">Maxfiylik siyosati</a>
-      <a href="#" data-action="delete-account">Akkauntni o'chirish</a>
+      <a href="/oferta">Ommaviy oferta</a>
+      <a href="/privacy">Maxfiylik siyosati</a>
+      <a href="/support">Yordam</a>
+      <a href="/delete-account">Akkauntni o'chirish</a>
       <a href="mailto:info@bosimbaraka.uz">info@bosimbaraka.uz</a>
       <a href="#" data-action="toggle-sound" id="soundToggle">🔊 Ovoz: yoqilgan</a>
     </nav>
@@ -259,7 +267,7 @@
 </div>
 <div class="toasts" id="toasts"></div>
 
-<script src="/js/lamb.js?v=3"></script>
-<script src="/js/app.js?v=3"></script>
+<script src="/js/lamb.js?v=4"></script>
+<script src="/js/app.js?v=4"></script>
 </body>
 </html>

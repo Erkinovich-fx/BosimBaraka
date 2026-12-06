@@ -6,31 +6,55 @@
   <title>Maxfiylik siyosati — Bosim Baraka</title>
   <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
   <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/style.css?v=4">
   <style>
-    .doc { max-width: 760px; margin: 40px auto 80px; background: #fff; border-radius: 24px; padding: 40px; }
-    .doc h1 { font-size: 32px; margin-bottom: 16px; } .doc h2 { font-size: 20px; margin: 28px 0 8px; } .doc p, .doc li { color: #3A4A3F; }
+    .doc { max-width: 820px; margin: 40px auto 80px; background: #fff; border-radius: 24px; padding: 40px; line-height: 1.65; }
+    .doc h1 { font-size: 30px; margin-bottom: 6px; } .doc h2 { font-size: 19px; margin: 26px 0 8px; } .doc p, .doc li { color: #3A4A3F; }
+    .doc .upd { color: var(--muted); font-size: 14px; } .doc a { color: var(--green-3); }
+    @media (max-width: 600px) { .doc { padding: 24px 18px; margin: 16px 10px 40px; } }
   </style>
 </head>
 <body>
   <div style="background:var(--green)"><div class="container" style="height:64px;display:flex;align-items:center">
     <a href="/" class="brand"><img src="/assets/logo.svg" alt="" width="32" height="32"><span>Bosim <b>Baraka</b></span></a>
   </div></div>
-  <article class="doc container">
+  <article class="doc" data-noi18n>
     <h1>Maxfiylik siyosati</h1>
-    <p>Ushbu hujjat Bosim Baraka platformasi foydalanuvchilarning qanday ma'lumotlarini yig'ishi va ulardan qanday foydalanishini tushuntiradi.</p>
-    <h2>Qanday ma'lumotlar yig'iladi</h2>
+    <p class="upd">Bosim Baraka (sayt va mobil ilovalar) · Tahrir: 2026-yil 6-dekabr</p>
+
+    <h2>1. Kim ma'lumotlarni qayta ishlaydi</h2>
+    <p>Operator: <b>{{TASHKILOT_NOMI}}</b>, STIR {{STIR}}, manzil: {{MANZIL}}. Aloqa: <a href="mailto:info@bosimbaraka.uz">info@bosimbaraka.uz</a>.</p>
+
+    <h2>2. Qanday ma'lumotlar yig'iladi</h2>
     <ul>
-      <li>Telefon raqam — tizimga kirish va SMS orqali tasdiqlash uchun.</li>
-      <li>Ism va hudud — e'lonlaringizda ko'rsatish uchun.</li>
-      <li>E'lonlar, rasmlar, xabarlar va so'rovlar — siz joylagan kontent.</li>
+      <li><b>Telefon raqam</b> — tizimga kirish (SMS kod yoki Telegram orqali tasdiqlash) va e'lonlaringizda aloqa uchun.</li>
+      <li><b>Ism va hudud</b> — profil va e'lonlarda ko'rsatish uchun.</li>
+      <li><b>Siz joylagan kontent</b> — e'lonlar, rasmlar, xaridor so'rovlari, chat xabarlari, shikoyatlar.</li>
+      <li><b>To'lovlar</b> — buyurtma raqami, summa, sana va to'lov tizimi nomi. Bank karta ma'lumotlari bizga berilmaydi — ular Payme/Click tomonidan qayta ishlanadi.</li>
+      <li><b>Texnik ma'lumotlar</b> — anonim tashrif identifikatori, ko'rilgan sahifa, qurilma turi (sayt/Android/iOS), IP manzil (suiiste'mollikdan himoya uchun). Reklama kuzatuvchilari va uchinchi tomon analitikasi ishlatilmaydi.</li>
+      <li><b>Kamera va galereya</b> — ilovada faqat siz e'longa rasm qo'shganingizda, ruxsatingiz bilan.</li>
     </ul>
-    <h2>Ma'lumotlardan foydalanish</h2>
-    <p>Ma'lumotlar faqat platforma ishlashi, e'lonlarni moderatsiya qilish va firibgarlikka qarshi kurashish uchun ishlatiladi. Telefon raqamingiz faqat tizimga kirgan foydalanuvchilarga, siz e'lon joylaganingizda ko'rsatiladi.</p>
-    <h2>Akkauntni o'chirish</h2>
-    <p>Bosh sahifa pastidagi «Akkauntni o'chirish» havolasi orqali akkauntingiz va barcha e'lonlaringizni butunlay o'chirishingiz mumkin.</p>
-    <h2>Aloqa</h2>
-    <p>Savollar bo'lsa: <a href="mailto:info@bosimbaraka.uz" style="color:var(--green-3)">info@bosimbaraka.uz</a></p>
+
+    <h2>3. Nima uchun ishlatiladi</h2>
+    <p>Platformani ishlatish, e'lonlarni moderatsiya qilish, to'lovlarni hisobga olish, firibgarlik va spamga qarshi kurash, statistika (umumlashtirilgan holda) va qo'llab-quvvatlash xizmati uchun. Ma'lumotlar sotilmaydi va reklama uchun uchinchi shaxslarga berilmaydi.</p>
+
+    <h2>4. Kimga ko'rinadi</h2>
+    <p>E'loningizdagi telefon raqam faqat tizimga kirgan foydalanuvchilarga ko'rsatiladi. Chat xabarlari faqat suhbat ishtirokchilariga ko'rinadi. Ma'lumotlar qonunda belgilangan hollarda vakolatli davlat organlariga berilishi mumkin.</p>
+
+    <h2>5. Saqlash joyi va muddati</h2>
+    <p>«Shaxsga doir ma'lumotlar to'g'risida»gi Qonun (27¹-modda) talabiga ko'ra O'zbekiston fuqarolarining shaxsiy ma'lumotlari O'zbekiston hududidagi serverlarda saqlanadi. Ma'lumotlar akkaunt mavjud bo'lgan davr davomida saqlanadi; zaxira nusxalar 14 kundan keyin o'chiriladi. To'lov yozuvlari buxgalteriya qonunchiligida belgilangan muddat saqlanadi.</p>
+
+    <h2>6. Huquqlaringiz va akkauntni o'chirish</h2>
+    <p>Siz ma'lumotlaringizni ko'rish, tuzatish va o'chirishni talab qilishingiz mumkin. Akkauntni o'zingiz o'chirishingiz mumkin: ilovada <b>Profil → Akkauntni o'chirish</b>, saytda <a href="/delete-account">bosimbaraka.uz/delete-account</a>. O'chirilganda profil, e'lonlar, rasmlar, xabarlar va sevimlilar darhol o'chiriladi.</p>
+
+    <h2>7. Bolalar</h2>
+    <p>Platforma 18 yoshdan kichiklar uchun mo'ljallanmagan.</p>
+
+    <h2>8. O'zgarishlar</h2>
+    <p>Siyosat o'zgarsa, yangi tahrir shu sahifada e'lon qilinadi.</p>
+
+    <h1 style="font-size:24px;margin-top:40px;border-top:1px solid var(--line);padding-top:24px">Политика конфиденциальности (кратко)</h1>
+    <p>Оператор: <b>{{TASHKILOT_NOMI}}</b>. Мы собираем номер телефона (вход по SMS или Telegram), имя и регион, ваши объявления, фото, сообщения и жалобы, данные о платежах (без данных карт — их обрабатывают Payme/Click) и анонимную техническую статистику. Данные используются для работы сервиса, модерации, учёта платежей и защиты от мошенничества; не продаются и не передаются для рекламы. Согласно ст. 27¹ Закона «О персональных данных» данные граждан Узбекистана хранятся на серверах в Узбекистане. Удалить аккаунт: в приложении «Профиль → Удалить аккаунт» или на странице <a href="/delete-account">/delete-account</a>. Контакт: <a href="mailto:info@bosimbaraka.uz">info@bosimbaraka.uz</a>.</p>
   </article>
 </body>
 </html>

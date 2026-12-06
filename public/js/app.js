@@ -147,7 +147,12 @@ function openLogin(next) {
       </label>
       <div class="err" id="loginErr"></div>
       <button class="btn btn--accent btn--block">Kod olish</button>
-    </form>`);
+    </form>
+    ${state.meta.auth && state.meta.auth.telegram ? `<div class="or"><span>yoki</span></div>
+      <button class="btn btn--tg btn--block" id="tgLogin" type="button">✈️ Telegram orqali kirish</button>` : ""}
+    <p class="muted" style="font-size:12px;margin-top:12px;text-align:center">Kirish orqali <a href="/oferta" target="_blank">foydalanish shartlari</a> va
+      <a href="/privacy" target="_blank">maxfiylik siyosati</a>ga rozilik bildirasiz.</p>`);
+  $("#tgLogin") && ($("#tgLogin").onclick = () => tgLogin(next));
   const inp = $("input[name=phone]", body);
   inp.addEventListener("input", () => {
     const d = inp.value.replace(/\D/g, "").slice(0, 9);
@@ -165,6 +170,35 @@ function openLogin(next) {
       btn.disabled = false;
     }
   };
+}
+
+async function tgLogin(next) {
+  let r;
+  const win = window.open("about:blank", "_blank");
+  try { r = await api("/auth/tg/start", { method: "POST" }); }
+  catch (err) { win && win.close(); return toast(err.message, "err"); }
+  if (win) win.location = r.url; else location.href = r.url;
+  openModal(`<h2>Telegram orqali kirish</h2>
+    <p class="sub">Telegram'da botni oching va <b>«📱 Raqamni yuborish»</b> tugmasini bosing. Shundan so'ng shu yerga qayting.</p>
+    <a class="btn btn--tg btn--block" href="${esc(r.url)}" target="_blank" rel="noopener">Telegram'ni ochish</a>
+    <p class="muted" style="text-align:center;margin-top:14px" id="tgWait">Tasdiqlash kutilmoqda...</p>`);
+  let alive = true;
+  onModalClose.push(() => { alive = false; });
+  const started = Date.now();
+  while (alive && Date.now() - started < 15 * 60 * 1000) {
+    await new Promise((res) => setTimeout(res, 2000));
+    if (!alive) return;
+    try {
+      const c = await api("/auth/tg/check", { method: "POST", body: { token: r.token, platform: "web", lang: I18N.lang } });
+      if (c.status === "ok") {
+        setSession(c.token, c.user);
+        await loadMe();
+        if (c.is_new || !c.user.name) return openProfile(next, true);
+        toast("Xush kelibsiz!", "ok"); closeModal(); next && next();
+        return;
+      }
+    } catch (err) { $("#tgWait") && ($("#tgWait").textContent = err.message); return; }
+  }
 }
 
 function codeStep(info, next) {
@@ -196,7 +230,7 @@ function codeStep(info, next) {
     const btn = $("button[type=submit], button:not([type])", e.target);
     btn.disabled = true;
     try {
-      const r = await api("/auth/verify", { method: "POST", body: { phone: info.phone, code: e.target.code.value } });
+      const r = await api("/auth/verify", { method: "POST", body: { phone: info.phone, code: e.target.code.value, platform: "web", lang: I18N.lang } });
       setSession(r.token, r.user);
       await loadMe();
       if (r.is_new || !r.user.name) return openProfile(next, true);
@@ -413,6 +447,8 @@ async function openListing(id) {
     if (main) main.src = t.src;
   }));
   if (l.is_owner) return;
+  const tel = $("a[href^='tel:']", body);
+  tel && tel.addEventListener("click", () => { api(`/listings/${l.id}/contact`, { method: "POST" }).catch(() => {}); });
   $("#showPhone", body) && ($("#showPhone", body).onclick = () => requireAuth(() => openListing(id)));
   $("#chatBtn", body).onclick = () => requireAuth(() => openChat(l.id, l.seller.id));
   $("#favBtn", body).onclick = () => requireAuth(async () => {
@@ -448,7 +484,53 @@ function openReport(id) {
   };
 }
 
-const statusName = (s) => ({ pending: "Moderatsiyada", active: "Faol", rejected: "Rad etilgan", sold: "Sotilgan", archived: "Arxivda" }[s] || s);
+const statusName = (s) => ({ unpaid: "To'lanmagan", pending: "Moderatsiyada", active: "Faol", rejected: "Rad etilgan", sold: "Sotilgan", archived: "Arxivda", expired: "Muddati tugagan" }[s] || s);
+
+// ---------- to'lov ----------
+const PAY_LOGO = { payme: "Payme", click: "Click", dev: "Sinov to'lovi" };
+function priceFor(slug) {
+  const b = state.meta.billing;
+  return b && b.paid ? (b.prices[slug] || 0) : 0;
+}
+async function openPayment(order) {
+  if (!order) return;
+  const links = order.pay || {};
+  const provs = (state.meta.billing && state.meta.billing.providers) || [];
+  const body = openModal(`
+    <h2>To'lov</h2>
+    <p class="sub">${order.kind === "renew" ? "E'lon muddatini uzaytirish" : "E'lonni joylashtirish"}${order.listing ? `: <b>${esc(order.listing.title)}</b>` : ""}</p>
+    <div class="paybox"><small>To'lov summasi</small><b>${num(order.amount)} so'm</b>
+      <span class="muted">${state.meta.billing.days} kun davomida saytda va ilovada ko'rinadi</span></div>
+    <div class="paybtns">
+      ${links.payme ? `<a class="paybtn paybtn--payme" href="${esc(links.payme)}">Payme orqali to'lash</a>` : ""}
+      ${links.click ? `<a class="paybtn paybtn--click" href="${esc(links.click)}">Click orqali to'lash</a>` : ""}
+      ${!links.payme && !links.click && provs.includes("dev") ? `<button class="btn btn--accent btn--block" id="devPay">Sinov to'lovi (haqiqiy pul yechilmaydi)</button>` : ""}
+      ${!links.payme && !links.click && !provs.includes("dev") ? `<p class="err">To'lov tizimlari hali ulanmagan. Iltimos, keyinroq urinib ko'ring.</p>` : ""}
+    </div>
+    <p class="muted" style="font-size:13px;text-align:center">To'lovdan so'ng e'lon moderatsiyadan o'tib chop etiladi. <a href="/oferta" target="_blank">Ommaviy oferta</a></p>
+    <p class="muted" id="payWait" style="text-align:center;font-size:13px"></p>`);
+  $("#devPay", body) && ($("#devPay", body).onclick = async () => {
+    try { await api(`/orders/${order.id}/dev-pay`, { method: "POST" }); } catch (err) { toast(err.message, "err"); }
+  });
+  let alive = true;
+  onModalClose.push(() => { alive = false; });
+  while (alive) {
+    await new Promise((r) => setTimeout(r, 3000));
+    if (!alive) return;
+    try {
+      const o = await api(`/orders/${order.id}`);
+      if (o.status === "paid") {
+        toast("To'lov qabul qilindi! E'lon moderatsiyaga yuborildi.", "ok");
+        refreshAll(); return openMyListings();
+      }
+      if (o.status === "cancelled") { $("#payWait") && ($("#payWait").textContent = "Buyurtma bekor qilingan."); return; }
+    } catch { /* tarmoq */ }
+  }
+}
+async function payListing(id) {
+  try { openPayment(await api(`/listings/${id}/pay`, { method: "POST" })); }
+  catch (err) { toast(err.message, "err"); }
+}
 
 // ---------- e'lon berish / tahrirlash ----------
 function resizeImage(file, max = 1280) {
@@ -502,8 +584,18 @@ function openListingForm(existing = null) {
         <div class="uploader" id="uploader"><label class="uploader__add">+<input type="file" accept="image/*" multiple hidden id="fileInp"></label></div>
       </label>`}
       <div class="err" id="lErr"></div>
+      ${existing ? "" : `<div class="pricenote" id="priceNote" hidden></div>`}
       <button class="btn btn--accent btn--block" type="submit">${existing ? "Saqlash" : "E'lonni joylash"}</button>
     </form>`);
+  const note = $("#priceNote", body);
+  const updNote = () => {
+    if (!note) return;
+    const p = priceFor($("select[name=category]", body).value);
+    note.hidden = !p;
+    note.innerHTML = p ? `E'lon joylash narxi: <b>${num(p)} so'm</b> · ${state.meta.billing.days} kun. To'lov Payme yoki Click orqali.` : "";
+  };
+  $("select[name=category]", body).addEventListener("change", updNote);
+  updNote();
 
   const price = $("input[name=price]", body);
   price.addEventListener("input", () => { const d = price.value.replace(/\D/g, ""); price.value = d ? num(+d) : ""; });
@@ -547,6 +639,7 @@ function openListingForm(existing = null) {
       const r = existing
         ? await api(`/listings/${existing.id}`, { method: "PATCH", body: data })
         : await api("/listings", { method: "POST", body: data });
+      if (r.status === "unpaid" && r.order) { refreshAll(); return openPayment(r.order); }
       toast(r.status === "active" ? "E'lon chop etildi!" : "E'lon moderatsiyaga yuborildi", "ok");
       refreshAll();
       openMyListings();
@@ -590,6 +683,8 @@ async function openMyListings(tab = "mine") {
       const r = await api("/my/listings");
       state.myListings = r.items;
       $("#mineList").innerHTML = r.items.map((l) => miniItem(l, `
+        ${l.status === "unpaid" ? `<button class="btn btn--accent btn--sm" data-pay="${l.id}">To'lash</button>` : ""}
+        ${l.status === "expired" ? `<button class="btn btn--accent btn--sm" data-pay="${l.id}">Uzaytirish</button>` : ""}
         <button class="btn btn--outline btn--sm" data-edit="${l.id}">Tahrirlash</button>
         ${l.status === "active" ? `<button class="btn btn--outline btn--sm" data-st="${l.id}:sold">Sotildi</button>` : ""}
         ${["sold", "archived"].includes(l.status) ? `<button class="btn btn--outline btn--sm" data-st="${l.id}:active">Faollashtirish</button>` : ""}
@@ -602,6 +697,7 @@ async function openMyListings(tab = "mine") {
     const t = e.target;
     try {
       if (t.dataset.open) { e.preventDefault(); return openListing(t.dataset.open); }
+      if (t.dataset.pay) return payListing(t.dataset.pay);
       if (t.dataset.edit) return openListingForm(state.myListings.find((x) => x.id === +t.dataset.edit));
       if (t.dataset.unfav) { await api(`/listings/${t.dataset.unfav}/favorite`, { method: "POST" }); return openMyListings("fav"); }
       if (t.dataset.st) {
@@ -806,6 +902,7 @@ const ACTIONS = {
   favorites: () => requireAuth(() => openMyListings("fav")),
   messages: () => requireAuth(openMessages),
   "delete-account": deleteAccount,
+  lang: () => I18N.toggle(),
   "toggle-sound": () => { Lamb.setMuted(!Lamb.muted()); renderSoundToggle(); if (!Lamb.muted()) Lamb.baa(true); },
   "clear-q": () => { $("#heroSearch").q.value = ""; setFilter({ q: "" }, false); },
 };
@@ -866,9 +963,22 @@ async function init() {
   loadRequests();
   setInterval(() => { if (state.user) loadMe(); }, 30000);
 
-  // ?listing=ID bilan ochilsa — e'lonni ko'rsatish
-  const lid = new URLSearchParams(location.search).get("listing");
+  // ?listing=ID yoki /e/ID bilan ochilsa — e'lonni ko'rsatish
+  const lid = window.__OPEN_LISTING || new URLSearchParams(location.search).get("listing");
   if (lid) openListing(lid);
+  const qs0 = new URLSearchParams(location.search);
+  if (qs0.get("my") === "1") requireAuth(() => openMyListings());
+  if (qs0.get("login") === "1" && !state.user) openLogin();
+  if (state.meta.maintenance) document.body.insertAdjacentHTML("afterbegin",
+    `<div class="maint">⚙️ Saytda texnik ishlar olib borilmoqda. Ba'zi funksiyalar vaqtincha ishlamasligi mumkin.</div>`);
+  trackView();
+}
+
+function trackView() {
+  let vid = localStorage.getItem("bb_vid");
+  if (!vid) { vid = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()).replace(/[^a-zA-Z0-9-]/g, ""); localStorage.setItem("bb_vid", vid); }
+  const ref = document.referrer && !document.referrer.startsWith(location.origin) ? document.referrer : "";
+  api("/t", { method: "POST", body: { vid, path: location.pathname + location.search, ref, platform: "web" } }).catch(() => {});
 }
 
 init();

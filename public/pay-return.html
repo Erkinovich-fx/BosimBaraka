@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>To'lov — Bosim Baraka</title>
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="/assets/logo.svg" type="image/svg+xml">
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/style.css?v=4">
+  <link rel="stylesheet" href="/css/lamb.css?v=4">
+  <style>
+    body { background: var(--cream); min-height: 100vh; display: grid; place-items: center; padding: 20px; }
+    .pr { background: #fff; border-radius: 24px; padding: 32px 28px; max-width: 440px; width: 100%; text-align: center; }
+    .pr h1 { font-size: 24px; margin: 8px 0; } .pr .big { font-size: 56px; }
+    .pr .btn { margin-top: 16px; }
+  </style>
+  <script src="/js/i18n.js?v=4"></script>
+</head>
+<body>
+  <div class="pr" id="box">
+    <div id="lamb"></div>
+    <h1 id="title">To'lov tekshirilmoqda...</h1>
+    <p class="muted" id="text">Bir necha soniya kuting.</p>
+    <div id="acts"></div>
+  </div>
+  <script src="/js/lamb.js?v=4"></script>
+  <script>
+  (async () => {
+    const q = new URLSearchParams(location.search);
+    const id = q.get("order");
+    const fromApp = localStorage.getItem("bb_from_app") === "1";
+    const back = fromApp ? "/app/#/my" : "/?my=1";
+    const token = localStorage.getItem("bc_token");
+    const $ = (s) => document.getElementById(s);
+    $("lamb").innerHTML = Lamb.html("");
+    const done = (icon, title, text) => {
+      $("lamb").innerHTML = `<div class="big">${icon}</div>`;
+      $("title").textContent = title; $("text").textContent = text;
+      $("acts").innerHTML = `<a class="btn btn--accent btn--block" href="${back}">${fromApp ? "Ilovaga qaytish" : "Mening e'lonlarim"}</a>`;
+    };
+    if (!id || !token) return done("🧾", "To'lov", "Holatni «Mening e'lonlarim» bo'limida ko'rishingiz mumkin.");
+    for (let i = 0; i < 20; i++) {
+      try {
+        const r = await fetch(`/api/orders/${encodeURIComponent(id)}`, { headers: { Authorization: "Bearer " + token, "ngrok-skip-browser-warning": "1" } });
+        const o = await r.json();
+        if (o.status === "paid") return done("✅", "To'lov qabul qilindi!", "E'loningiz moderatsiyaga yuborildi — odatda bir necha soat ichida chop etiladi.");
+        if (o.status === "cancelled") return done("❌", "To'lov bekor qilindi", "Pul yechilgan bo'lsa, u avtomatik qaytariladi.");
+      } catch (e) {}
+      await new Promise((r) => setTimeout(r, 3000));
+    }
+    done("⏳", "To'lov hali tasdiqlanmadi", "Agar pul yechilgan bo'lsa, bir necha daqiqada tasdiqlanadi. «Mening e'lonlarim» bo'limida holatni kuzating.");
+  })();
+  </script>
+</body>
+</html>

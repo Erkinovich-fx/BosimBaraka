@@ -12,3 +12,4 @@ ops/status.json
 keystore.properties
 android/assets/*.local
 *.log
+store/raw/

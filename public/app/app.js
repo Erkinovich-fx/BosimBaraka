@@ -269,9 +269,10 @@ async function listing(id) {
   if (imgs.length > 1) gt.addEventListener("scroll", () => { $("#gc").textContent = `${Math.round(gt.scrollLeft / gt.clientWidth) + 1} / ${imgs.length}`; }, { passive: true });
   const needLogin = () => go(`/login?next=${encodeURIComponent(`/listing/${id}`)}`);
   $("#shareBtn").onclick = async () => {
-    const url = `${location.origin}/?listing=${l.id}`;
+    const url = `${location.origin}/e/${l.id}`;
     const text = `${l.title} — ${price(l.price)}`;
     if (native?.share) native.share(text, url);
+    else if (window.BosimIOS) window.BosimIOS.share(text, url);
     else if (navigator.share) navigator.share({ title: text, url }).catch(() => {});
     else { try { await navigator.clipboard.writeText(url); toast("Havola nusxalandi"); } catch { toast(url); } }
   };
@@ -335,7 +336,9 @@ function login() {
 async function tgLogin(next) {
   let r;
   try { r = await api("/auth/tg/start", { method: "POST" }); } catch (err) { return toast(err.message, "err"); }
-  if (native && native.openExternal) native.openExternal(r.url); else window.open(r.url, "_blank");
+  if (native && native.openExternal) native.openExternal(r.url);
+  else if (window.BosimIOS) window.BosimIOS.openExternal(r.url);
+  else window.open(r.url, "_blank");
   view().innerHTML = `<div class="topbar topbar--light"><button class="iconbtn" data-back>${ICO.back}</button><h1></h1></div>
     <div class="pad"><h2 style="font-size:24px">Telegram orqali kirish</h2>
       <p class="muted" style="margin:8px 0 18px">Telegram'da botni oching va <b>«📱 Raqamni yuborish»</b> tugmasini bosing. Shundan so'ng shu yerga qayting.</p>

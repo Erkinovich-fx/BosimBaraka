@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key><string>uz</string>
+	<key>CFBundleDisplayName</key><string>Bosim Baraka</string>
+	<key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+	<key>CFBundleName</key><string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key><string>APPL</string>
+	<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CFBundleLocalizations</key><array><string>uz</string><string>ru</string></array>
+	<key>LSRequiresIPhoneOS</key><true/>
+	<key>BBServerURL</key><string>https://bosimbaraka.uz</string>
+	<key>ITSAppUsesNonExemptEncryption</key><false/>
+	<key>NSCameraUsageDescription</key><string>E'longa hayvon rasmini qo'shish uchun kamera kerak.</string>
+	<key>NSPhotoLibraryUsageDescription</key><string>E'longa galereyadan rasm qo'shish uchun ruxsat kerak.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key><string>Suratga olingan rasmni saqlash uchun.</string>
+	<key>LSApplicationQueriesSchemes</key>
+	<array><string>tg</string><string>payme</string><string>click</string><string>tel</string></array>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key><string>LaunchGreen</string>
+		<key>UIImageName</key><string>LaunchLogo</string>
+	</dict>
+	<key>UIStatusBarStyle</key><string>UIStatusBarStyleLightContent</string>
+	<key>UIViewControllerBasedStatusBarAppearance</key><true/>
+	<key>UISupportedInterfaceOrientations</key>
+	<array><string>UIInterfaceOrientationPortrait</string></array>
+	<key>UIRequiresFullScreen</key><true/>
+</dict>
+</plist>

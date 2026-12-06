@@ -102,13 +102,13 @@ def main():
         raw = STORE / "raw"
         pages = [
             ("/app/#/", "Chorva bozori <b>cho'ntagingizda</b>", "Butun O'zbekiston bo'yicha minglab e'lonlar"),
-            ("/app/#/l/1", "Rasm, narx va <b>sotuvchi</b>", "Qo'ng'iroq qiling yoki chatda yozing"),
+            ("/app/#/listing/1", "Rasm, narx va <b>sotuvchi</b>", "Qo'ng'iroq qiling yoki chatda yozing"),
             ("/app/#/requests", "Xaridorlar <b>sizni qidiryapti</b>", "So'rov qoldiring — sotuvchilar o'zi bog'lanadi"),
-            ("/app/#/new", "3 daqiqada <b>e'lon bering</b>", "Kategoriya, rasm, narx — tayyor"),
+            ("/app/#/profile", "Oson kirish — <b>SMS yoki Telegram</b>", "Parol kerak emas, bir daqiqada"),
         ]
         for i, (path, cap, sub) in enumerate(pages, 1):
             png = raw / f"app-{i}.png"
-            shot(base + path, png, 390, 720, scale=2)
+            shot(base + path, png, 500, 921, scale=2)
             framed_shot(png, cap, sub, STORE / "android" / f"screenshot-{i}.png")
             framed_shot(png, cap, sub, STORE / "ios" / f"screenshot-6.7-{i}.png", 1290, 2796)
     print("Tayyor.")

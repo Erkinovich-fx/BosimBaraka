@@ -91,6 +91,7 @@ REVIEW_PHONE = os.environ.get("REVIEW_PHONE", "")
 REVIEW_CODE = re.sub(r"\D", "", os.environ.get("REVIEW_CODE", ""))
 SUPPORT_PHONE = os.environ.get("SUPPORT_PHONE", "")
 SUPPORT_TG = os.environ.get("SUPPORT_TG", "")
+SUPPORT_EMAIL = os.environ.get("SUPPORT_EMAIL", "").strip() or "info@bosimbaraka.uz"
 
 MAX_BODY = 30 * 1024 * 1024          # 30 MB
 MAX_IMAGES = 6
@@ -716,7 +717,7 @@ def api_meta(ctx):
                         "days": setting_int(c, "listing_days"), "free": setting_int(c, "free_listings"),
                         "providers": payment_providers()},
             "auth": {"sms": sms_configured() or DEV, "telegram": TG_LOGIN_BOT_NAME if TG_LOGIN_BOT_TOKEN else None},
-            "support": {"phone": SUPPORT_PHONE, "telegram": SUPPORT_TG},
+            "support": {"phone": SUPPORT_PHONE, "telegram": SUPPORT_TG, "email": SUPPORT_EMAIL},
             "maintenance": get_setting(c, "maintenance") == "1"}
 
 
@@ -1885,18 +1886,29 @@ def click_handle(conn, p, action):
 
 # --------------------------------------------------------------------------- HTTP
 
-TEMPLATED = {"oferta.html", "privacy.html", "support.html"}
+TEMPLATED = {"oferta.html", "privacy.html", "support.html", "delete-account.html", "index.html"}
+DEFAULT_EMAIL = "info@bosimbaraka.uz"   # sahifalarda yozilgan; SUPPORT_EMAIL bilan almashtiriladi
 
 
 def page_vars():
     """Yuridik sahifalardagi rekvizitlar (.env dan). To'ldirilmagani — chiziq bilan."""
     blank = "________"
+    env = lambda k: os.environ.get(k, "").strip() or blank  # noqa: E731  (bo'sh qator ham "to'ldirilmagan")
     return {
-        "TASHKILOT_NOMI": os.environ.get("COMPANY_NAME", blank), "STIR": os.environ.get("COMPANY_TIN", blank),
-        "MANZIL": os.environ.get("COMPANY_ADDRESS", blank), "BANK": os.environ.get("COMPANY_BANK", blank),
-        "HISOB_RAQAM": os.environ.get("COMPANY_ACCOUNT", blank), "MFO": os.environ.get("COMPANY_MFO", blank),
+        "TASHKILOT_NOMI": env("COMPANY_NAME"), "STIR": env("COMPANY_TIN"),
+        "MANZIL": env("COMPANY_ADDRESS"), "BANK": env("COMPANY_BANK"),
+        "HISOB_RAQAM": env("COMPANY_ACCOUNT"), "MFO": env("COMPANY_MFO"),
         "TELEFON": SUPPORT_PHONE or blank, "SUPPORT_PHONE": SUPPORT_PHONE, "SUPPORT_TG": SUPPORT_TG.lstrip("@"),
     }
+
+
+def render_page(path):
+    text = path.read_text(encoding="utf-8")
+    for k, v in page_vars().items():
+        text = text.replace("{{" + k + "}}", html.escape(v))
+    if SUPPORT_EMAIL != DEFAULT_EMAIL:
+        text = text.replace(DEFAULT_EMAIL, html.escape(SUPPORT_EMAIL))
+    return text
 
 class Ctx:
     def __init__(self, conn, query, body, user, token, ip=""):
@@ -2048,13 +2060,10 @@ class Handler(BaseHTTPRequestHandler):
             target = target / "index.html"
         if not target.is_file():
             if base is PUBLIC and "." not in rel.rsplit("/", 1)[-1]:
-                return self.send_file(PUBLIC / "index.html")
+                return self.send_text(200, render_page(PUBLIC / "index.html"), "text/html; charset=utf-8")
             return self.send_json(404, {"error": "Topilmadi"})
-        if target.name in TEMPLATED:
-            text = target.read_text(encoding="utf-8")
-            for k, v in page_vars().items():
-                text = text.replace("{{" + k + "}}", html.escape(v))
-            return self.send_text(200, text, "text/html; charset=utf-8")
+        if target.name in TEMPLATED and target.parent == PUBLIC:
+            return self.send_text(200, render_page(target), "text/html; charset=utf-8")
         return self.send_file(target, cache)
 
     # --- API

@@ -33,6 +33,7 @@ const ICO = {
   chart: '<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 6-7"/></svg>',
   help: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg>',
   shield: '<svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>',
+  pin: '<svg viewBox="0 0 24 24"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
 };
 
 function timeAgo(ts) {
@@ -135,9 +136,8 @@ const qparam = (k) => new URLSearchParams(location.hash.split("?")[1] || "").get
 
 // ---------- yon panel (kompyuter ekrani) ----------
 const NAV = [
-  ["/", "home", "Bosh sahifa"], ["/requests", "search", "Qidiryapman"], ["/chats", "chat", "Xabarlar"],
-  ["/my", "list", "Mening e'lonlarim"], ["/favs", "heart", "Saqlanganlar"], ["/prices", "chart", "Narxlar"],
-  ["/profile", "user", "Profil"],
+  ["Bozor", [["/", "home", "Bosh sahifa"], ["/requests", "search", "Qidiryapman"], ["/prices", "chart", "Narxlar"]]],
+  ["Shaxsiy", [["/chats", "chat", "Xabarlar"], ["/my", "list", "Mening e'lonlarim"], ["/favs", "heart", "Saqlanganlar"], ["/profile", "user", "Profil"]]],
 ];
 function renderSide(path = (location.hash.slice(1) || "/").split("?")[0]) {
   const side = $("#side"); if (!side) return;
@@ -146,7 +146,8 @@ function renderSide(path = (location.hash.slice(1) || "/").split("?")[0]) {
   side.innerHTML = `
     <a class="side__brand" href="#/"><img src="/assets/logo.svg" alt=""><span>Bosim <b>Baraka</b><small>Chorva bozori</small></span></a>
     <a class="btn btn--y btn--block side__add" href="#/new">${ICO.plus} E'lon berish</a>
-    <nav class="side__nav">${NAV.map(([p, ic, t]) => `<a href="#${p}" class="${active(p) ? "on" : ""}">${ICO[ic]}<span>${t}</span>${p === "/chats" && S.unread ? `<i class="badge">${S.unread}</i>` : ""}</a>`).join("")}
+    <nav class="side__nav">${NAV.map(([label, items]) => `<div class="side__label">${label}</div>` + items.map(([p, ic, t]) => `<a href="#${p}" class="${active(p) ? "on" : ""}">${ICO[ic]}<span>${t}</span>${p === "/chats" && S.unread ? `<i class="badge">${S.unread}</i>` : ""}</a>`).join("")).join("")}
+      <div class="side__label">Boshqa</div>
       ${u && u.is_admin ? `<a href="/admin" target="_blank">${ICO.shield}<span>Admin panel</span></a>` : ""}
       <a href="/support" target="_blank">${ICO.help}<span>Yordam</span></a>
       <a href="/?landing=1">${ICO.globe}<span>Sayt</span></a>
@@ -173,9 +174,10 @@ function lcard(l) {
   return `<a class="lcard" href="#/listing/${l.id}">
     <div class="lcard__img">${l.icon}${l.images[0] ? `<img src="${esc(l.images[0])}" loading="lazy" alt="">` : ""}
       <div class="lcard__tags">${l.urgent ? '<span class="tag tag--urgent">Shoshilinch</span>' : ""}${l.seller.verified ? '<span class="tag tag--ok">✓</span>' : ""}</div></div>
-    <div class="lcard__body"><div class="lcard__price">${price(l.price)}</div>
+    <div class="lcard__body">
       <div class="lcard__title">${esc(l.title)}${l.heads > 1 ? `, ${l.heads} ${UNIT(l.category)}` : ""}</div>
-      <div class="lcard__meta">${esc(l.district || l.region)} · ${timeAgo(l.created_at)}</div></div></a>`;
+      <div class="lcard__meta">${ICO.pin}<span>${esc(l.district || l.region)} · ${timeAgo(l.created_at)}</span></div>
+      <div class="lcard__price">${price(l.price)}</div></div></a>`;
 }
 
 async function home() {
@@ -399,19 +401,26 @@ function bindBack(fallback) { $$("[data-back]").forEach((b) => (b.onclick = () =
 // ================= KIRISH =================
 function login() {
   const next = qparam("next") || "/profile";
+  const auth = S.meta.auth || {};
+  // SMS ulanmagan, Telegram bor — Telegram asosiy usul, raqam orqali kirish yashirin (admin / do'kon tekshiruvi uchun)
+  const tgFirst = !!(auth.telegram && !auth.sms);
+  const tgBtn = `<button class="btn btn--tg btn--block" id="tgBtn" type="button">✈️ Telegram orqali kirish</button>`;
+  const phoneForm = `<form class="form" id="pf">
+        <label class="phone-in">+998<input name="phone" type="tel" inputmode="tel" placeholder="90 123 45 67" autocomplete="tel" required></label>
+        <div class="err" id="err"></div>
+        <button class="btn btn--y btn--block">Kod olish</button>
+      </form>`;
   view().innerHTML = `
     <div class="topbar topbar--light"><button class="iconbtn" data-back>${ICO.back}</button><h1></h1></div>
     <div class="pad">
       <img src="/assets/logo.svg" alt="" style="width:64px;height:64px;margin:8px 0 16px">
       <h2 style="font-size:26px">Kirish</h2>
+      ${tgFirst ? `<p class="muted" style="margin:6px 0 22px">Telegram orqali kiring — raqamingizni bot orqali tasdiqlaysiz. Parol kerak emas.</p>
+      ${tgBtn}
+      <details class="altlogin"><summary>Telefon raqam orqali kirish</summary>${phoneForm}</details>` : `
       <p class="muted" style="margin:6px 0 22px">Telefon raqamingizni kiriting — SMS orqali kod yuboramiz. Parol kerak emas.</p>
-      <form class="form" id="pf">
-        <label class="phone-in">+998<input name="phone" type="tel" inputmode="tel" placeholder="90 123 45 67" autocomplete="tel" required></label>
-        <div class="err" id="err"></div>
-        <button class="btn btn--y btn--block">Kod olish</button>
-      </form>
-      ${S.meta.auth && S.meta.auth.telegram ? `<div class="or"><span>yoki</span></div>
-        <button class="btn btn--tg btn--block" id="tgBtn" type="button">✈️ Telegram orqali kirish</button>` : ""}
+      ${phoneForm}
+      ${auth.telegram ? `<div class="or"><span>yoki</span></div>${tgBtn}` : ""}`}
       <p class="muted small" style="margin-top:16px;text-align:center">Kirish orqali <a href="/oferta" target="_blank">foydalanish shartlari</a> va
         <a href="/privacy" target="_blank">maxfiylik siyosati</a>ga rozilik bildirasiz.</p>
     </div>`;

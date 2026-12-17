@@ -145,18 +145,26 @@ async function loadMe() {
 
 // ---------- kirish (SMS) ----------
 function openLogin(next) {
-  const body = openModal(`
-    <h2>Kirish</h2>
-    <p class="sub">Telefon raqamingizni kiriting — SMS orqali kod yuboramiz.</p>
-    <form class="form" id="phoneForm">
+  const auth = state.meta.auth || {};
+  // SMS ulanmagan, Telegram bor — Telegram asosiy usul, raqam orqali kirish yashirin (admin / do'kon tekshiruvi uchun)
+  const tgFirst = !!(auth.telegram && !auth.sms);
+  const tgBtn = `<button class="btn btn--tg btn--block" id="tgLogin" type="button">✈️ Telegram orqali kirish</button>`;
+  const phoneForm = `<form class="form" id="phoneForm">
       <label>Telefon raqam
         <div class="phone-input"><span>+998</span><input class="input" name="phone" inputmode="tel" placeholder="90 123 45 67" maxlength="12" required></div>
       </label>
       <div class="err" id="loginErr"></div>
       <button class="btn btn--accent btn--block">Kod olish</button>
-    </form>
-    ${state.meta.auth && state.meta.auth.telegram ? `<div class="or"><span>yoki</span></div>
-      <button class="btn btn--tg btn--block" id="tgLogin" type="button">✈️ Telegram orqali kirish</button>` : ""}
+    </form>`;
+  const body = openModal(`${tgFirst ? `
+    <h2>Kirish</h2>
+    <p class="sub">Telegram orqali kiring — raqamingizni bot orqali tasdiqlaysiz. Parol kerak emas.</p>
+    ${tgBtn}
+    <details class="altlogin"><summary>Telefon raqam orqali kirish</summary>${phoneForm}</details>` : `
+    <h2>Kirish</h2>
+    <p class="sub">Telefon raqamingizni kiriting — SMS orqali kod yuboramiz.</p>
+    ${phoneForm}
+    ${auth.telegram ? `<div class="or"><span>yoki</span></div>${tgBtn}` : ""}`}
     <p class="muted" style="font-size:12px;margin-top:12px;text-align:center">Kirish orqali <a href="/oferta" target="_blank">foydalanish shartlari</a> va
       <a href="/privacy" target="_blank">maxfiylik siyosati</a>ga rozilik bildirasiz.</p>`);
   $("#tgLogin") && ($("#tgLogin").onclick = () => tgLogin(next));

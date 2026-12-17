@@ -788,6 +788,12 @@ def api_send_code(ctx):
     phone = norm_phone(ctx.body.get("phone"))
     if not phone:
         raise ApiError(400, "Telefon raqam noto'g'ri. Masalan: +998 90 123 45 67")
+    # SMS ulanmagan bo'lsa oddiy foydalanuvchiga "kod yubordik" deb aldamaymiz — Telegram'ga yo'naltiramiz.
+    # Admin raqamlari (kod server logida) va do'kon tekshiruvchisi raqami bundan mustasno.
+    is_review = bool(REVIEW_PHONE and REVIEW_CODE and phone == norm_phone(REVIEW_PHONE))
+    if not (DEV or sms_configured() or is_review or phone in ADMIN_PHONES):
+        raise ApiError(503, "SMS orqali kirish hozircha ishlamaydi. Iltimos, Telegram orqali kiring"
+                       if TG_LOGIN_BOT_TOKEN else "SMS xizmati hali ulanmagan. Keyinroq urinib ko'ring")
     last = ctx.conn.execute("SELECT created_at FROM sms_codes WHERE phone=? ORDER BY id DESC LIMIT 1", (phone,)).fetchone()
     if last and now() - last["created_at"] < 60:
         raise ApiError(429, f"Kodni qayta so'rashdan oldin {60 - (now() - last['created_at'])} soniya kuting")

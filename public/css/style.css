@@ -391,3 +391,10 @@ select:focus, .input:focus, textarea:focus { border-color: var(--yellow); box-sh
 .legal h1 { font-size: 30px; margin-bottom: 4px; }
 .legal h2 { font-size: 20px; margin-top: 28px; }
 .legal .upd { color: var(--muted); font-size: 14px; }
+
+/* Telegram asosiy bo'lganda raqam orqali kirish (yig'ilgan) */
+.altlogin{margin-top:16px;text-align:center}
+.altlogin summary{cursor:pointer;color:var(--muted,#6b7280);font-size:14px;list-style:none}
+.altlogin summary::-webkit-details-marker{display:none}
+.altlogin[open] summary{margin-bottom:12px}
+.altlogin .form{text-align:left}

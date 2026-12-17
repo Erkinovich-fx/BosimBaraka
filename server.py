@@ -1054,7 +1054,9 @@ def api_listing_create(ctx):
     cat_slug = c.execute("SELECT slug FROM categories WHERE id=?", (f["category_id"],)).fetchone()["slug"]
     price = listing_price(c, cat_slug)
     staff = is_staff(ctx.user)
-    needs_pay = setting_int(c, "paid_listings") == 1 and price > 0 and not staff
+    # Do'kon tekshiruvchisi (Google/Apple) xarid qila olmaydi — uning e'lonlari to'lovsiz, lekin moderatsiyadan o'tadi
+    reviewer = bool(REVIEW_PHONE and REVIEW_CODE and ctx.user["phone"] == norm_phone(REVIEW_PHONE))
+    needs_pay = setting_int(c, "paid_listings") == 1 and price > 0 and not staff and not reviewer
     used_free = False
     if needs_pay and (ctx.user["free_used"] or 0) < setting_int(c, "free_listings"):
         needs_pay, used_free = False, True

@@ -93,7 +93,8 @@ def main():
     env = dict(os.environ, PORT=str(PORT), DATA_DIR=tmp, BOSIM_DEV="1", SEED_DEMO="1",
                PAYME_MERCHANT_ID="test-merchant", PAYME_KEY=PAYME_KEY,
                CLICK_SERVICE_ID="111", CLICK_MERCHANT_ID="222", CLICK_SECRET_KEY=CLICK_SECRET,
-               TG_LOGIN_BOT_TOKEN="", TG_ADMIN_BOT_TOKEN="", ADMIN_PHONES="+998900000000")
+               TG_LOGIN_BOT_TOKEN="", TG_ADMIN_BOT_TOKEN="", ADMIN_PHONES="+998900000000",
+               REVIEW_PHONE="+998905550011", REVIEW_CODE="135790")
     log = open(Path(tmp) / "server.log", "w+", encoding="utf-8", errors="replace")
     proc = subprocess.Popen([sys.executable, str(ROOT / "server.py")], env=env, cwd=str(ROOT),
                             stdout=log, stderr=subprocess.STDOUT)
@@ -125,6 +126,14 @@ def run():
     check("OTP 60s cheklov", st == 429, (st, r))
     st, r = req("POST", "/api/auth/verify", {"phone": "+998911234567", "code": "000000"})
     check("noto'g'ri kod rad etiladi", st == 400, (st, r))
+
+    print("Do'kon tekshiruvchisi")
+    st, r = req("POST", "/api/auth/send-code", {"phone": "+998905550011"})
+    check("tekshiruvchiga kod javobda berilmaydi", st == 200 and "dev_code" not in r, r)
+    st, r = req("POST", "/api/auth/verify", {"phone": "+998905550011", "code": "135790", "name": "Reviewer"})
+    check("tekshiruvchi doimiy kod bilan kiradi", st == 200 and r.get("token"), r)
+    st, rl = req("POST", "/api/listings", {"category": "qoy", "title": "Review qo'y", "region": "Jizzax", "price": 1000000}, r.get("token"))
+    check("tekshiruvchi e'loni to'lovsiz moderatsiyaga", st == 200 and rl["status"] == "pending" and not rl.get("order"), rl)
 
     print("Pullik e'lon")
     st, lst = req("POST", "/api/listings", {"category": "qoy", "title": "Test qo'y", "region": "Jizzax", "price": 3000000}, tok)

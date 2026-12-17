@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # ============================================================
-# Bosim Baraka — Ubuntu 22.04/24.04 serverga bir buyruq bilan o'rnatish
+# Bosim Baraka — Ubuntu 22.04/24.04/26.04 serverga bir buyruq bilan o'rnatish
 #
 #   curl -fsSL https://raw.githubusercontent.com/Erkinovich-fx/BosimBaraka/main/deploy/install.sh -o install.sh
 #   sudo bash install.sh bosimbaraka.uz siz@pochta.uz
@@ -33,7 +33,7 @@ echo "==> Foydalanuvchi va papkalar"
 id -u "$APP_USER" >/dev/null 2>&1 || useradd --system --home "$APP_DIR" --shell /usr/sbin/nologin "$APP_USER"
 mkdir -p "$DATA_DIR"
 if [[ -d "$APP_DIR/.git" ]]; then
-  git -C "$APP_DIR" pull --ff-only
+  git -c safe.directory="$APP_DIR" -C "$APP_DIR" pull --ff-only
 else
   git clone --depth 1 "$REPO" "$APP_DIR"
 fi

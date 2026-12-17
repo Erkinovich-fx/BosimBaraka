@@ -5,7 +5,7 @@ APP_DIR=/opt/bosimbaraka
 DATA_DIR=/var/lib/bosimbaraka
 # yangilashdan oldin bazaning zaxira nusxasi
 sqlite3 "$DATA_DIR/bosim.db" ".backup '$DATA_DIR/backups/pre-update-$(date +%F-%H%M).db'" 2>/dev/null || true
-git -C "$APP_DIR" pull --ff-only
+git -c safe.directory="$APP_DIR" -C "$APP_DIR" pull --ff-only
 chown -R bosim:bosim "$APP_DIR"
 systemctl restart bosimbaraka
 sleep 2

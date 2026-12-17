@@ -402,3 +402,10 @@ a.item:hover { border-color: #D6D2C4; }
 .altlogin summary::-webkit-details-marker{display:none}
 .altlogin[open] summary{margin-bottom:10px}
 .altlogin .form{text-align:left}
+
+/* Chat: bloklangan holat va shikoyat oynasi */
+.chat__blocked { padding: 14px 16px calc(14px + var(--safe-b)); background: var(--surface); border-top: 1px solid var(--line); text-align: center; font-size: 14px; color: var(--muted, #6b7280); }
+.chat__form[hidden], .chat__blocked[hidden] { display: none; }
+.linkbtn { background: none; border: 0; color: var(--green-3); text-decoration: underline; font-weight: 600; padding: 0; font-size: inherit; cursor: pointer; }
+.chk { display: flex; align-items: center; gap: 10px; font-size: 14px; padding: 6px 2px; }
+.chk input { width: 18px; height: 18px; accent-color: var(--green); }

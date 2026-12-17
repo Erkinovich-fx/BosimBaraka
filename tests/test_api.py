@@ -135,6 +135,37 @@ def run():
     st, rl = req("POST", "/api/listings", {"category": "qoy", "title": "Review qo'y", "region": "Jizzax", "price": 1000000}, r.get("token"))
     check("tekshiruvchi e'loni to'lovsiz moderatsiyaga", st == 200 and rl["status"] == "pending" and not rl.get("order"), rl)
 
+    print("Chat: bloklash va shikoyat")
+    seller_tok, lid = r.get("token"), rl["id"]
+    st, me_seller = req("GET", "/api/me", token=seller_tok)
+    seller_id = me_seller["user"]["id"]
+    st, me_buyer = req("GET", "/api/me", token=tok)
+    buyer_id = me_buyer["user"]["id"]
+    st, _ = req("POST", "/api/messages", {"listing_id": lid, "text": "Salom, sotiladimi?"}, tok)
+    check("xaridor sotuvchiga yozadi", st == 200, _)
+    st, r2 = req("POST", f"/api/users/{buyer_id}/report", {"listing_id": 999999, "reason": "Spam"}, seller_tok)
+    check("yozishmagan odam ustidan shikoyat rad etiladi", st == 400, r2)
+    st, r2 = req("POST", f"/api/users/{buyer_id}/report", {"listing_id": lid, "reason": "Spam yoki reklama"}, seller_tok)
+    check("chatdan foydalanuvchi ustidan shikoyat", st == 200, r2)
+    st, r2 = req("POST", f"/api/users/{buyer_id}/block", {"blocked": True}, seller_tok)
+    check("sotuvchi xaridorni bloklaydi", st == 200 and r2["blocked"]["by_me"], r2)
+    st, r2 = req("POST", "/api/messages", {"listing_id": lid, "text": "yana"}, tok)
+    check("bloklangan xaridor yoza olmaydi", st == 403, (st, r2))
+    st, r2 = req("POST", "/api/messages", {"listing_id": lid, "to": buyer_id, "text": "javob"}, seller_tok)
+    check("bloklagan tomon ham yoza olmaydi", st == 403, (st, r2))
+    st, r2 = req("GET", f"/api/messages?listing_id={lid}&with={seller_id}", token=tok)
+    check("xaridor bloklanganini ko'radi", st == 200 and r2["blocked"] == {"by_me": False, "by_them": True}, r2.get("blocked"))
+    st, r2 = req("POST", f"/api/users/{seller_id}/block", {"blocked": True}, seller_tok)
+    check("o'zini bloklab bo'lmaydi", st == 400, r2)
+    st, r2 = req("POST", f"/api/users/{buyer_id}/block", {"blocked": False}, seller_tok)
+    st, r3 = req("POST", "/api/messages", {"listing_id": lid, "text": "endi-chi?"}, tok)
+    check("blokdan chiqarilgach yozish mumkin", st == 200 and not r2["blocked"]["by_me"], (r2, r3))
+    import sqlite3
+    dbc = sqlite3.connect(Path(os.environ["_BB_TMP"]) / "bosim.db")
+    n = dbc.execute("SELECT COUNT(*) FROM reports WHERE reported_user_id=?", (buyer_id,)).fetchone()[0]
+    dbc.close()
+    check("shikoyat bazaga foydalanuvchi bilan yozildi", n == 1, n)
+
     print("Pullik e'lon")
     st, lst = req("POST", "/api/listings", {"category": "qoy", "title": "Test qo'y", "region": "Jizzax", "price": 3000000}, tok)
     check("e'lon unpaid holatda", st == 200 and lst["status"] == "unpaid" and lst["order"]["amount"] == 15000, lst)

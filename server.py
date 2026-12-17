@@ -219,6 +219,12 @@ CREATE TABLE IF NOT EXISTS messages (
     created_at   INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages(listing_id, sender_id, receiver_id);
+CREATE TABLE IF NOT EXISTS blocks (
+    blocker_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    blocked_id   INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    created_at   INTEGER NOT NULL,
+    PRIMARY KEY (blocker_id, blocked_id)
+);
 CREATE TABLE IF NOT EXISTS reports (
     id           INTEGER PRIMARY KEY,
     listing_id   INTEGER NOT NULL REFERENCES listings(id) ON DELETE CASCADE,
@@ -312,6 +318,7 @@ MIGRATIONS = [
     ("users", "tg_id", "INTEGER"),
     ("users", "free_used", "INTEGER NOT NULL DEFAULT 0"),
     ("sms_codes", "ip", "TEXT NOT NULL DEFAULT ''"),
+    ("reports", "reported_user_id", "INTEGER"),             # chatdan foydalanuvchi ustidan shikoyat
 ]
 
 
@@ -1418,8 +1425,53 @@ def api_messages(ctx):
     return {
         "listing": {"id": lst["id"], "title": lst["title"]},
         "other": {"id": ou["id"], "name": ou["name"]} if ou else None,
+        "blocked": block_state(ctx.conn, uid, other),
         "items": [{"id": r["id"], "mine": r["sender_id"] == uid, "text": r["text"], "created_at": r["created_at"]} for r in rows],
     }
+
+
+def block_state(conn, me, other):
+    rows = conn.execute("SELECT blocker_id FROM blocks WHERE (blocker_id=? AND blocked_id=?) OR (blocker_id=? AND blocked_id=?)",
+                        (me, other, other, me)).fetchall()
+    ids = {r["blocker_id"] for r in rows}
+    return {"by_me": me in ids, "by_them": other in ids}
+
+
+@route("POST", r"/api/users/(\d+)/block", auth=True)
+def api_block(ctx, uid):
+    """Foydalanuvchini bloklash / blokdan chiqarish: bloklangan odam sizga yoza olmaydi (siz ham unga)."""
+    uid = int(uid)
+    if uid == ctx.user["id"]:
+        raise ApiError(400, "O'zingizni bloklab bo'lmaydi")
+    if not ctx.conn.execute("SELECT 1 FROM users WHERE id=?", (uid,)).fetchone():
+        raise ApiError(404, "Foydalanuvchi topilmadi")
+    if ctx.body.get("blocked", True):
+        ctx.conn.execute("INSERT OR IGNORE INTO blocks(blocker_id,blocked_id,created_at) VALUES(?,?,?)",
+                         (ctx.user["id"], uid, now()))
+    else:
+        ctx.conn.execute("DELETE FROM blocks WHERE blocker_id=? AND blocked_id=?", (ctx.user["id"], uid))
+    ctx.conn.commit()
+    return {"ok": True, "blocked": block_state(ctx.conn, ctx.user["id"], uid)}
+
+
+@route("POST", r"/api/users/(\d+)/report", auth=True)
+def api_report_user(ctx, uid):
+    """Chatdagi foydalanuvchi ustidan shikoyat — admin panelning "Shikoyatlar" bo'limiga tushadi."""
+    uid = int(uid)
+    if uid == ctx.user["id"]:
+        raise ApiError(400, "O'zingiz ustidan shikoyat qilib bo'lmaydi")
+    reason = clean_str(ctx.body.get("reason"), 300, required=True, field="Sabab")
+    lid = to_int(ctx.body.get("listing_id"), 0)
+    talked = ctx.conn.execute("""SELECT 1 FROM messages WHERE listing_id=? AND
+        ((sender_id=? AND receiver_id=?) OR (sender_id=? AND receiver_id=?)) LIMIT 1""",
+                              (lid, uid, ctx.user["id"], ctx.user["id"], uid)).fetchone()
+    if not talked:
+        raise ApiError(400, "Faqat yozishgan foydalanuvchingiz ustidan shikoyat qilish mumkin")
+    ctx.conn.execute("INSERT INTO reports(listing_id,user_id,reason,created_at,reported_user_id) VALUES(?,?,?,?,?)",
+                     (lid, ctx.user["id"], reason, now(), uid))
+    ctx.conn.commit()
+    notify_admin(f"🚩 Chatda foydalanuvchi ustidan shikoyat: {reason}")
+    return {"ok": True}
 
 
 @route("POST", r"/api/messages", auth=True)
@@ -1437,6 +1489,11 @@ def api_message_send(ctx):
         raise ApiError(403, "Faqat sotuvchiga yozish mumkin")
     if not ctx.conn.execute("SELECT 1 FROM users WHERE id=?", (to,)).fetchone():
         raise ApiError(404, "Foydalanuvchi topilmadi")
+    b = block_state(ctx.conn, ctx.user["id"], to)
+    if b["by_me"]:
+        raise ApiError(403, "Siz bu foydalanuvchini bloklagansiz. Yozish uchun blokdan chiqaring")
+    if b["by_them"]:
+        raise ApiError(403, "Bu foydalanuvchiga xabar yuborib bo'lmaydi")
     cur = ctx.conn.execute("INSERT INTO messages(listing_id,sender_id,receiver_id,text,created_at) VALUES(?,?,?,?,?)",
                            (lid, ctx.user["id"], to, text, now()))
     ctx.conn.commit()
@@ -1498,8 +1555,10 @@ def api_admin_set_status(ctx, lid):
 @route("GET", r"/api/admin/reports", admin=True)
 def api_admin_reports(ctx):
     rows = ctx.conn.execute("""
-        SELECT r.*, l.title, u.name AS user_name, u.phone AS user_phone FROM reports r
+        SELECT r.*, l.title, u.name AS user_name, u.phone AS user_phone,
+               ru.name AS reported_name, ru.phone AS reported_phone, ru.blocked AS reported_blocked FROM reports r
         JOIN listings l ON l.id=r.listing_id JOIN users u ON u.id=r.user_id
+        LEFT JOIN users ru ON ru.id=r.reported_user_id
         WHERE r.resolved=0 ORDER BY r.created_at DESC LIMIT 200""")
     return {"items": [dict(r) for r in rows]}
 

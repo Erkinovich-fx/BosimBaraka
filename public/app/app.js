@@ -826,12 +826,53 @@ async function chats() {
 async function chat(listingId, otherId) {
   view().innerHTML = `<div class="chat">
     <div class="topbar"><button class="iconbtn" data-back>${ICO.back}</button>
-      <div style="flex:1;min-width:0"><h1 id="who">...</h1><a class="small" style="opacity:.8" id="about" href="#/listing/${listingId}"></a></div></div>
+      <div style="flex:1;min-width:0"><h1 id="who">...</h1><a class="small" style="opacity:.8" id="about" href="#/listing/${listingId}"></a></div>
+      <button class="iconbtn" id="chatMenu" aria-label="Shikoyat yoki bloklash">${ICO.flag}</button></div>
     <div class="chat__msgs" id="msgs"></div>
+    <div class="chat__blocked" id="blk" hidden></div>
     <form class="chat__form" id="mf"><input name="text" placeholder="Xabar yozing..." autocomplete="off" maxlength="1000"><button aria-label="Yuborish">${ICO.send}</button></form></div>`;
   bindBack("#/chats");
-  let lastId = 0, stop = false;
+  let lastId = 0, stop = false, blocked = { by_me: false, by_them: false };
   const box = $("#msgs");
+  // bloklangan bo'lsa — yozish maydoni o'rniga izoh
+  const showBlocked = () => {
+    const b = $("#blk"), f = $("#mf");
+    if (!b || !f) return;
+    const on = blocked.by_me || blocked.by_them;
+    b.hidden = !on; f.hidden = on;
+    b.innerHTML = blocked.by_me
+      ? `Siz bu foydalanuvchini blokladingiz. <button class="linkbtn" id="unblk">Blokdan chiqarish</button>`
+      : "Bu foydalanuvchiga xabar yuborib bo'lmaydi.";
+    $("#unblk") && ($("#unblk").onclick = () => setBlock(false));
+  };
+  const setBlock = async (on) => {
+    try {
+      const r = await api(`/users/${otherId}/block`, { method: "POST", body: { blocked: on } });
+      blocked = r.blocked; showBlocked(); closeSheet();
+      toast(on ? "Foydalanuvchi bloklandi" : "Blokdan chiqarildi", "ok");
+    } catch (err) { toast(err.message, "err"); }
+  };
+  $("#chatMenu").onclick = () => {
+    const sb = openSheet(`<h3>${esc($("#who").textContent)}</h3><div class="form">
+      <button class="btn btn--w btn--block" id="repU">🚩 Shikoyat qilish</button>
+      <button class="btn btn--w btn--block" id="blkU">${blocked.by_me ? "Blokdan chiqarish" : "⛔ Bloklash"}</button>
+      <button class="btn btn--block" data-close-sheet>Bekor qilish</button></div>`);
+    $("#blkU", sb).onclick = () => setBlock(!blocked.by_me);
+    $("#repU", sb).onclick = () => {
+      const rs = openSheet(`<h3>Shikoyat sababi</h3><div class="form">
+        ${["Haqorat yoki tahdid", "Firibgarlik", "Spam yoki reklama", "Taqiqlangan kontent"].map((r) => `<button class="btn btn--w btn--block" data-r="${r}">${r}</button>`).join("")}
+        <label class="chk"><input type="checkbox" id="alsoBlock" checked> Shu foydalanuvchini bloklash</label>
+        <button class="btn btn--block" data-close-sheet>Bekor qilish</button></div>`);
+      rs.onclick = async (e) => {
+        const b = e.target.closest("[data-r]"); if (!b) return;
+        try {
+          await api(`/users/${otherId}/report`, { method: "POST", body: { listing_id: +listingId, reason: b.dataset.r } });
+          if ($("#alsoBlock", rs).checked && !blocked.by_me) await setBlock(true);
+          closeSheet(); toast("Shikoyat yuborildi. Moderator ko'rib chiqadi", "ok");
+        } catch (err) { toast(err.message, "err"); }
+      };
+    };
+  };
   const add = (items) => {
     if (!items.length) return;
     if (box.querySelector(".empty")) box.innerHTML = "";
@@ -846,6 +887,7 @@ async function chat(listingId, otherId) {
         $("#who").textContent = r.other?.name || "Foydalanuvchi"; $("#about").textContent = r.listing.title;
         if (!r.items.length) box.innerHTML = `<div class="empty small">Salom yozing — javob shu yerda ko'rinadi.</div>`;
       }
+      if (r.blocked && (r.blocked.by_me !== blocked.by_me || r.blocked.by_them !== blocked.by_them)) { blocked = r.blocked; showBlocked(); }
       add(r.items);
     } catch (err) { if (first) box.innerHTML = `<div class="empty">${esc(err.message)}</div>`; }
   };

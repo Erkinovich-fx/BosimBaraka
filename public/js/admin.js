@@ -275,11 +275,16 @@ async function renderUsers(app) {
 async function renderReports(app) {
   const r = await api("/admin/reports");
   app.innerHTML = `<div class="sec-head"><h1>Shikoyatlar</h1></div><div class="panel">${r.items.length ? `<table>
-    <tr><th>E'lon</th><th>Sabab</th><th>Kim</th><th>Sana</th><th></th></tr>
+    <tr><th>Nima ustidan</th><th>Sabab</th><th>Kim yubordi</th><th>Sana</th><th></th></tr>
     ${r.items.map((x) => `<tr>
-      <td><a href="/e/${x.listing_id}" target="_blank"><b>${esc(x.title)}</b></a> <span class="muted">№${x.listing_id}</span></td>
+      <td>${x.reported_user_id
+        ? `<span class="tag tag--pending">Chat</span> <b>${esc(x.reported_name || "—")}</b> <span class="muted">${esc(x.reported_phone || "")}</span>
+           ${x.reported_blocked ? `<span class="tag tag--rejected">bloklangan</span>` : ""}<br><span class="muted">E'lon: <a href="/e/${x.listing_id}" target="_blank">${esc(x.title)}</a></span>`
+        : `<a href="/e/${x.listing_id}" target="_blank"><b>${esc(x.title)}</b></a> <span class="muted">№${x.listing_id}</span>`}</td>
       <td>${esc(x.reason)}</td><td>${esc(x.user_name)}<br><span class="muted">${esc(x.user_phone)}</span></td><td>${date(x.created_at)}</td>
-      <td><div class="acts"><button class="btn btn--outline btn--sm" data-st="${x.listing_id}:rejected">E'lonni rad etish</button>
+      <td><div class="acts">${x.reported_user_id
+        ? (x.reported_blocked ? "" : `<button class="btn btn--danger btn--sm" data-block="${x.reported_user_id}:1">Foydalanuvchini bloklash</button>`)
+        : `<button class="btn btn--outline btn--sm" data-st="${x.listing_id}:rejected">E'lonni rad etish</button>`}
         <button class="btn btn--accent btn--sm" data-resolve="${x.id}">Hal qilindi</button></div></td></tr>`).join("")}
     </table>` : `<div class="empty">Ochiq shikoyatlar yo'q 🎉</div>`}</div>`;
 }

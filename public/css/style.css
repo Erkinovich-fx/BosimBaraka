@@ -398,3 +398,9 @@ select:focus, .input:focus, textarea:focus { border-color: var(--yellow); box-sh
 .altlogin summary::-webkit-details-marker{display:none}
 .altlogin[open] summary{margin-bottom:12px}
 .altlogin .form{text-align:left}
+
+/* Chat: shikoyat / bloklash */
+.chat__tools { display: flex; gap: 6px; margin-left: auto; }
+.chat__panel { padding: 10px 0; display: flex; flex-wrap: wrap; gap: 6px; border-top: 1px solid var(--line); }
+.chat__panel[hidden], .chat__form[hidden] { display: none; }
+.chat__note { padding: 12px 0; text-align: center; color: var(--muted, #6b7280); font-size: 14px; border-top: 1px solid var(--line); }

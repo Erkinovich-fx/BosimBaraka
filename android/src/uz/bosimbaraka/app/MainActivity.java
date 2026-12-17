@@ -106,6 +106,22 @@ public class MainActivity extends Activity {
 
         if (state != null) web.restoreState(state);
         else openStart();
+
+        // Android 13+ (targetSdk 36 da majburiy): tizimning "orqaga" ishorasi onBackPressed'ni chaqirmaydi —
+        // o'z callback'imizni ro'yxatdan o'tkazamiz, aks holda "orqaga" ilovani yopib yuboradi.
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::handleBack);
+        }
+    }
+
+    /** Avval sahifaning o'zi (ochiq oyna, ekran), keyin WebView tarixi, oxirida ilovadan chiqish. */
+    void handleBack() {
+        web.evaluateJavascript("(window.BosimApp && BosimApp.onBack) ? BosimApp.onBack() : false", value -> {
+            if ("true".equals(value)) return;
+            if (web.canGoBack()) web.goBack();
+            else finish();
+        });
     }
 
     @Override
@@ -122,9 +138,8 @@ public class MainActivity extends Activity {
 
     /** Ilova ochiladigan server: release'da — doimiy domen, test'da — saqlangan yoki sozlash sahifasi. */
     String server() {
-        String srv = savedServer();
-        if (srv != null) return srv;
-        return Config.RELEASE ? Config.DEFAULT_SERVER : null;
+        if (Config.RELEASE) return Config.DEFAULT_SERVER;   // do'kon versiyasi doim o'z domeniga ulanadi
+        return savedServer();
     }
 
     void openStart() {
@@ -192,12 +207,19 @@ public class MainActivity extends Activity {
 
         /** Havolani tashqi ilovada ochish (masalan Telegram). */
         @JavascriptInterface public void openExternal(String url) {
-            a.runOnUiThread(() -> a.start(new Intent(Intent.ACTION_VIEW, Uri.parse(url))));
+            if (url == null) return;
+            Uri u = Uri.parse(url);
+            String sc = u.getScheme() == null ? "" : u.getScheme().toLowerCase();
+            if (!sc.equals("https") && !sc.equals("http") && !sc.equals("tg")) return;
+            a.runOnUiThread(() -> a.start(new Intent(Intent.ACTION_VIEW, u)));
         }
 
         @JavascriptInterface public String getVersion() { return Config.VERSION; }
 
+        // Server sozlash faqat sinov versiyasida. Do'kon versiyasida o'chirilgan: ilova ichida ochilgan
+        // begona sahifa (masalan to'lov sahifasi) ilovani boshqa serverga burib yubora olmasin.
         @JavascriptInterface public void setServer(String url) {
+            if (Config.RELEASE) return;
             final String n = normalize(url);
             if (n.isEmpty()) return;
             a.prefs().edit().putString(KEY_SERVER, n).apply();
@@ -207,7 +229,10 @@ public class MainActivity extends Activity {
             });
         }
 
-        @JavascriptInterface public void openSetup() { a.runOnUiThread(() -> a.web.loadUrl(SETUP_URL)); }
+        @JavascriptInterface public void openSetup() {
+            if (Config.RELEASE) return;
+            a.runOnUiThread(() -> a.web.loadUrl(SETUP_URL));
+        }
 
         @JavascriptInterface public void retry() { a.runOnUiThread(() -> a.openStart()); }
 
@@ -267,12 +292,16 @@ public class MainActivity extends Activity {
                 a.start(new Intent(Intent.ACTION_VIEW, uri)); return true;
             }
             if (scheme.equals("intent")) {        // to'lov ilovalari (Payme, Click) havolalari
-                try {
-                    Intent i = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME);
-                    if (i.resolveActivity(a.getPackageManager()) != null) { a.start(i); return true; }
-                    String fb = i.getStringExtra("browser_fallback_url");
-                    if (fb != null) { view.loadUrl(fb); return true; }
-                } catch (Exception ignored) { }
+                // Android 11+ da resolveActivity boshqa ilovalarni "ko'rmaydi" (package visibility),
+                // shuning uchun to'g'ridan-to'g'ri ochishga urinamiz, bo'lmasa zaxira havolaga o'tamiz.
+                Intent i;
+                try { i = Intent.parseUri(uri.toString(), Intent.URI_INTENT_SCHEME); } catch (Exception e) { return true; }
+                i.addCategory(Intent.CATEGORY_BROWSABLE);
+                i.setComponent(null);
+                i.setSelector(null);
+                try { a.startActivity(i); return true; } catch (Exception ignored) { }
+                String fb = i.getStringExtra("browser_fallback_url");
+                if (fb != null && (fb.startsWith("https://") || fb.startsWith("http://"))) view.loadUrl(fb);
                 return true;
             }
             if (!scheme.equals("http") && !scheme.equals("https") && !scheme.equals("file")) {
@@ -337,7 +366,7 @@ public class MainActivity extends Activity {
             } catch (ActivityNotFoundException e) {
                 a.fileCallback.onReceiveValue(null);
                 a.fileCallback = null;
-                return false;
+                return true;   // callback allaqachon chaqirildi
             }
             return true;
         }
@@ -371,11 +400,7 @@ public class MainActivity extends Activity {
     // ---------------- "orqaga" tugmasi ----------------
 
     @Override
-    public void onBackPressed() {
-        web.evaluateJavascript("(window.BosimApp && BosimApp.onBack) ? BosimApp.onBack() : false", value -> {
-            if ("true".equals(value)) return;
-            if (web.canGoBack()) web.goBack();
-            else finish();
-        });
+    public void onBackPressed() {   // Android 12 va eskiroq
+        handleBack();
     }
 }

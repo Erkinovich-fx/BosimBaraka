@@ -129,9 +129,18 @@ def main():
         f'    static final String VERSION = "{version}";\n'
         f'    static final boolean RELEASE = {"true" if a.release else "false"};\n}}\n', encoding="utf-8")
 
+    # Release: faqat https (sinov versiyasi lokal http serverga ham ulanadi)
+    manifest = HERE / "AndroidManifest.xml"
+    if a.release:
+        text = manifest.read_text(encoding="utf-8")
+        assert 'android:usesCleartextTraffic="true"' in text
+        manifest = BUILD / "AndroidManifest.xml"
+        manifest.write_text(text.replace('android:usesCleartextTraffic="true"', 'android:usesCleartextTraffic="false"'),
+                            encoding="utf-8")
+
     print("[1/7] Resurslar (aapt2)")
     run([bt / f"aapt2{EXE}", "compile", "--dir", HERE / "res", "-o", BUILD / "res.zip"])
-    link = [bt / f"aapt2{EXE}", "link", "-I", plat, "--manifest", HERE / "AndroidManifest.xml",
+    link = [bt / f"aapt2{EXE}", "link", "-I", plat, "--manifest", manifest,
             "-A", HERE / "assets", "--min-sdk-version", MIN_SDK, "--target-sdk-version", TARGET_SDK,
             "--version-code", a.code, "--version-name", version]
     run(link + ["-o", BUILD / "base.apk", "--java", BUILD / "gen", BUILD / "res.zip"])
